@@ -51,7 +51,7 @@ const PRESETS = {
 };
 const DEFAULT_PRESET = "squares";
 
-const MAX_SIDE = 200;             // the biggest box or torus is 200 x 200 (squares or side lengths)
+const MAX_SIDE = 500;             // the biggest box or torus is 500 x 500 (squares or side lengths)
 const MAX_ORDER = 100;            // the biggest Aztec diamond (20,200 cells)
 const MAX_SIDE_HEXAGON = 60;      // the biggest hexagon of triangles (21,600 cells)
 const MAX_WEIGHT_SLIDER = 5;      // the weight sliders go from 0 to 5 (the boxes take any number >= 0)
