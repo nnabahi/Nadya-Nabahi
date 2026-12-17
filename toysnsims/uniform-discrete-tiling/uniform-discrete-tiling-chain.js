@@ -1061,8 +1061,13 @@ function tilePacking() {
   // Returns { width, height, counts }: counts[(n - 1) * width + (m - 1)]
   // is the number of m x n sub-rectangles, for m up to "width" and n up
   // to "height" (the domain's size, one less on a torus). Returns null
-  // when that would take more than SUB_WORK steps (a big domain made
-  // mostly of 1x1 squares, where nearly every block counts).
+  // when that would take more than subWork() steps: when the packing has
+  // a huge number of blocks. That happens when most of it is 1x1 squares
+  // (nearly every block counts), or when its tiles line up in long
+  // straight seams, like the starting packing's strips: an L x L box cut
+  // into aligned 2x2 squares has about (L/2)^4 / 4 blocks (any 2 of the
+  // L/2 + 1 vertical lines times any 2 of the horizontal ones), about
+  // 10^9 when L = 500.
   //
   // How: a block must start at its lower-left cell v, with no tile
   // crossing its left side or its bottom there. From v it is grown one
@@ -1072,8 +1077,14 @@ function tilePacking() {
   // counted if no tile crosses its top. passRuns (below) makes each
   // step one lookup: it says how many cells in a row, from v to the
   // right, pass a test.
-  const SUB_WORK = 5000000;
+  //
+  // The most steps a count may take: 125 per cell (5,000,000 on a
+  // 200 x 200 box, the limit before boxes went up to 500 x 500), and
+  // never fewer than 5,000,000.
+  const SUB_WORK_PER_CELL = 125;
+  function subWork() { return Math.max(5000000, SUB_WORK_PER_CELL * n); }
   function subRectangles() {
+    const maxWork = subWork();
     const width = wrapW ? wrapW - 1 : boxWidth, height = wrapH ? wrapH - 1 : boxHeight;
     const counts = new Float64Array(width * height);
     // The placement at (dx, dy) from cell v (-1: empty or outside).
@@ -1106,7 +1117,7 @@ function tilePacking() {
       for (let m = 1, corner = v; m <= Math.min(bottom[v], width); m++, corner = right[corner]) {
         // Row k of the block: "first" is its left cell, "last" its right one.
         for (let k = 0, first = v, last = corner; k < height && first >= 0; k++, first = up[first], last = up[last]) {
-          if (++work > SUB_WORK) return null;
+          if (++work > maxWork) return null;
           if (covered[first] < m || !leftSide[first] || !rightSide[last]) break;
           if (top[first] >= m && !(own && m === ownW && k + 1 === ownH)) counts[k * width + m - 1]++;
         }

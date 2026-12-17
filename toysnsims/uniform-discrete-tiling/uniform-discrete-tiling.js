@@ -78,8 +78,6 @@ let tiles = [];                 // the tiles: [{ w, h, weight }, ...]
 let placements = null;          // the chain's list of tile positions (section 1 of the chain)
 let latest = null;              // the latest packing, numbers and run so far from the chain
 let subCount = null;            // the chain's last count of sub-rectangles (section 7)
-let subShown = { w: 1, h: 1 };  // the biggest sub-rectangle seen this run (the chart's size)
-let seamShown = 1;              // the longest seam seen this run (how wide the seam charts go)
 const highlight = newHighlight();   // the clicked cell, whose cluster is highlighted (js/sim-highlight.js)
 
 // A small helper for this page: is "Average over time" ticked? (checked
@@ -117,8 +115,6 @@ function restart() {
   latest = null;
   placements = null;
   subCount = null;
-  subShown = { w: 1, h: 1 };
-  seamShown = 1;
   showMessage("");
   sim.setup({
     domain: domain, tiles: tiles,
@@ -400,33 +396,32 @@ function drawClustersChart() {
 // isn't settled what a seam next to a gap should be), so the charts are
 // hidden whenever a report comes without them. Two bar charts, one for
 // horizontal seams and one for vertical ones: the length k across, how
-// many seams of that length up. Both go up to the longest seam seen in
-// this run, in either direction (the starting packing's seams included),
-// so the two can be compared and don't jump about as the packing changes.
+// many seams of that length up. Both fit the packing now: they go up to
+// its longest seam, in either direction, so the two can be compared.
 // With "log-log scales" ticked (the default), both scales are
 // logarithmic, so a power law shows as bars falling along a straight line.
 function drawSeamCharts() {
   const s = latest.seams;
   byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = !s;
   if (!s) return;
-  seamShown = Math.max(seamShown, s.horizontal.length - 1, s.vertical.length - 1);
+  const longest = Math.max(1, s.horizontal.length - 1, s.vertical.length - 1);
   const logLog = byId("seam-log").checked;
-  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal", logLog);
-  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", logLog);
+  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal", longest, logLog);
+  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", longest, logLog);
 }
 
 // One seam chart: a bar for each length k = 1, 2, ..., counts[k] tall
 // (wholeBars, js/sim-charts.js), and the line under it ("info") saying
 // how many seams there are and how long the longest is. "word" is
-// "horizontal" or "vertical". With "logLog", the length goes across on a
+// "horizontal" or "vertical"; the length axis goes up to "longest". With "logLog", the length goes across on a
 // log scale (bar k still from k - 1/2 to k + 1/2, so short lengths get
 // wide bars and long ones thin bars packed close together) and the count
 // up on a log scale too, as log(count + 1), so a count of 0 sits at the
 // bottom. These are the same scales as the log-log cluster size charts
 // (stackedSizeBars, js/sim-charts.js).
-function seamChart(canvas, info, counts, word, logLog) {
+function seamChart(canvas, info, counts, word, longest, logLog) {
   barChart(canvas, wholeBars(counts).slice(1),
-           { from: 0.5, to: seamShown + 0.5, scale: logLog ? "log" : "linear", whole: true, word: "length k" },
+           { from: 0.5, to: longest + 0.5, scale: logLog ? "log" : "linear", whole: true, word: "length k" },
            { from: 0, to: Math.max(1, ...counts), scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
              word: logLog ? "seams (log-log)" : "seams" });
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
@@ -441,26 +436,27 @@ function seamChart(canvas, info, counts, word, logLog) {
 // or more tiles. A heat map with the width m across and the height n
 // up, each square colored by how many there are on a log scale
 // (heatColor, js/sim-colors.js: dark blue for 1, red for the most), and
-// blank where there are none. It shows the sizes up to the biggest block
-// seen in this run, so it doesn't jump about as the packing changes.
+// blank where there are none. It fits the last count: it shows the
+// sizes up to the widest and the tallest block in it.
 function drawSubChart() {
   byId("sub-box").hidden = lattice !== "square";
   if (lattice !== "square" || !subCount) return;
   const canvas = byId("sub-chart"), info = byId("sub-info");
   if (subCount.tooMany) {
     chartPen(canvas);   // (a blank chart)
-    info.textContent = "Too many blocks to count in this packing: almost every block counts when it is mostly 1×1 squares.";
+    info.textContent = "Too many blocks to count in this packing. That happens when it is mostly 1×1 squares, " +
+                       "or when its tiles line up in long straight seams, like the starting packing's strips: " +
+                       "then a big box holds millions of blocks or more, until the chain breaks the seams up.";
     return;
   }
   const counts = subCount.counts, width = subCount.width;
-  let most = 0;
+  let most = 0, columns = 1, rows = 1;   // the most blocks of one size, and the chart's size
   for (let k = 0; k < counts.length; k++) {
     if (counts[k] === 0) continue;
     most = Math.max(most, counts[k]);
-    subShown.w = Math.max(subShown.w, k % width + 1);
-    subShown.h = Math.max(subShown.h, Math.floor(k / width) + 1);
+    columns = Math.max(columns, k % width + 1);
+    rows = Math.max(rows, Math.floor(k / width) + 1);
   }
-  const columns = subShown.w, rows = subShown.h;
   heatChart(canvas, columns, rows, function (m, n) {   // (m, n counted from 0 here)
     const count = m < width && n < subCount.height ? counts[n * width + m] : 0;
     return count === 0 ? null : heatColor(most > 1 ? Math.log(count) / Math.log(most) : 1);
