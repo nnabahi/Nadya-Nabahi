@@ -340,7 +340,7 @@ function clickCell(event) {
    share of the cells covered by each tile and the share left empty, and
    the clusters of every "Color by" choice, so the clusters chart shows
    the whole run whichever is picked. On square cells it also counts the
-   seams and the sub-rectangles of the packing now.
+   sub-rectangles of the packing now, and with gaps off its seams.
    ===================================================================== */
 
 // The line under the picture about the highlight: shown while a cluster
@@ -395,15 +395,18 @@ function drawClustersChart() {
                function (k) { return defaultColor(k, scheme.count); }, "moves");
 }
 
-// The seams of the packing now (square cells only), counted by seams in
-// the chain file. Two bar charts, one for horizontal seams and one for
-// vertical ones: the length k across, how many seams of that length up.
-// Both go up to the longest seam seen in this run, in either direction,
-// so the two can be compared and don't jump about as the packing changes.
+// The seams of the packing now, counted by seams in the chain file. The
+// chain sends them only for square cells with gaps off (with gaps on it
+// isn't settled what a seam next to a gap should be), so the charts are
+// hidden whenever a report comes without them. Two bar charts, one for
+// horizontal seams and one for vertical ones: the length k across, how
+// many seams of that length up. Both go up to the longest seam seen in
+// this run, in either direction, so the two can be compared and don't
+// jump about as the packing changes.
 function drawSeamCharts() {
-  byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = lattice !== "square";
   const s = latest.seams;
-  if (lattice !== "square" || !s) return;
+  byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = !s;
+  if (!s) return;
   seamShown = Math.max(seamShown, s.horizontal.length - 1, s.vertical.length - 1);
   seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal");
   seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical");
@@ -421,7 +424,7 @@ function seamChart(canvas, info, counts, word) {
   info.textContent = (total === 0 ? "No " + word + " seams right now. " :
     total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
     "A seam: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
-    "(never along the domain's edge or a gap), as long as it can go.";
+    "(never along the domain's edge), as long as it can go.";
 }
 
 // The sub-rectangles of the packing now (square cells only), counted by

@@ -1134,14 +1134,14 @@ function tilePacking() {
     return run;
   }
 
-  // SEAMS (nadya, 2026-12-17; square cells only). Think of the cells as
-  // the vertices of a graph, with an edge between each two neighboring
-  // cells. Each edge crosses the side its two cells share, a unit line
-  // segment between them: its "dual edge". A dual edge is ON A SEAM when
-  // its two cells are covered by two different tiles. So an empty cell
-  // (no tile) never has a seam along its sides, and neither has the
-  // domain's boundary (there is no cell on its other side, so no edge).
-  // A SEAM of length k is k dual edges on a seam, in an unbroken straight
+  // SEAMS (nadya, 2026-12-17; square cells, gaps off only: with gaps on
+  // it isn't settled what a seam next to a gap should be, so they are
+  // not counted then). Think of the cells as the vertices of a graph,
+  // with an edge between each two neighboring cells. Each edge crosses
+  // the side its two cells share, a unit line segment between them: its
+  // "dual edge". A dual edge is ON A SEAM when its two cells are covered
+  // by two different tiles. The domain's boundary is never on a seam
+  // (there is no cell on its other side, so no edge). A SEAM of length k is k dual edges on a seam, in an unbroken straight
   // line, as long as it can go: the dual edge just past each end is not
   // on a seam. Horizontal seams are made of horizontal dual edges (the
   // sides between a cell and the one above it), vertical seams of
@@ -1183,7 +1183,9 @@ function tilePacking() {
   }
 
   // Is the side between cells a and b (-1: no cell there) on a seam: are
-  // both cells covered, and by two different tiles?
+  // both cells covered, and by two different tiles? (With gaps off every
+  // cell is covered, except after a failed start, when nothing is: then
+  // there are no seams.)
   function splitsTiles(a, b) {
     return a >= 0 && b >= 0 && owner[a] >= 0 && owner[b] >= 0 && owner[a] !== owner[b];
   }
@@ -1297,8 +1299,8 @@ function tilePacking() {
   // again only when the packing has changed, and while it plays only if
   // the last count took less than a tenth of the time since, so counting
   // never slows the run much; the page keeps the last count it got. The
-  // seams (square cells only) are quick to count, one look at each side
-  // of each cell, so every report has them.
+  // seams (square cells, gaps off only) are quick to count, one look at
+  // each side of each cell, so every report has them.
   function report(send) {
     const copy = owner.slice();
     const message = { owner: copy, stats: stats(), traceTimes: Float64Array.from(trace.times),
@@ -1311,7 +1313,7 @@ function tilePacking() {
       newRun = false;
     }
     if (sendHeat) { message.heat = heat(); handOver.push(message.heat.buffer); }
-    if (!onTiling) message.seams = seams();
+    if (!onTiling && !gaps) message.seams = seams();
     const waitMore = loop.playing && performance.now() - subEnded < 10 * subTook;
     if (!onTiling && subCountedAt !== changed && !waitMore) {
       const start = performance.now();
