@@ -1134,6 +1134,86 @@ function tilePacking() {
     return run;
   }
 
+  // SEAMS (nadya, 2026-12-17; square cells, gaps off only: with gaps on
+  // it isn't settled what a seam next to a gap should be, so they are
+  // not counted then). Think of the cells as the vertices of a graph,
+  // with an edge between each two neighboring cells. Each edge crosses
+  // the side its two cells share, a unit line segment between them: its
+  // "dual edge". A dual edge is ON A SEAM when its two cells are covered
+  // by two different tiles. The domain's boundary is never on a seam
+  // (there is no cell on its other side, so no edge). A SEAM of length k is k dual edges on a seam, in an unbroken straight
+  // line, as long as it can go: the dual edge just past each end is not
+  // on a seam. Horizontal seams are made of horizontal dual edges (the
+  // sides between a cell and the one above it), vertical seams of
+  // vertical ones (between a cell and the one to its right). On a torus
+  // a seam can go all the way round, a loop with no ends; it counts as
+  // one seam, as long as the torus.
+  //
+  // Returns { horizontal, vertical }: two lists, where list[k] is the
+  // number of seams of length k (list[0] is always 0).
+  function seams() {
+    return { horizontal: seamLengths(0, 1), vertical: seamLengths(1, 0) };
+  }
+
+  // The seams made of the sides between each cell (x, y) and its neighbor
+  // (x + dx, y + dy): dx = 1 for vertical seams, dy = 1 for horizontal
+  // ones. These sides line up in lines: for vertical seams, the sides
+  // between column x and column x + 1 make one vertical line, read from
+  // the bottom up; for horizontal seams, the sides between row y and row
+  // y + 1 make one horizontal line, read from left to right. Each line is
+  // read as a list of true (on a seam) and false, and its runs of true
+  // in a row are its seams.
+  function seamLengths(dx, dy) {
+    const counts = [0];
+    // On a torus, once round in each direction.
+    const x0 = wrapW ? domain.wrap.xmin : xmin, width = wrapW || boxWidth;
+    const y0 = wrapH ? domain.wrap.ymin : ymin, height = wrapH || boxHeight;
+    const lines = dx ? width : height;        // one line per column (or row)
+    const along = dx ? height : width;        // sides on each line
+    const loops = dx ? wrapH > 0 : wrapW > 0; // does each line go round the torus?
+    for (let i = 0; i < lines; i++) {
+      const onSeam = [];
+      for (let j = 0; j < along; j++) {
+        const x = dx ? x0 + i : x0 + j, y = dx ? y0 + j : y0 + i;
+        onSeam.push(splitsTiles(cellAt(domain, x, y), cellAt(domain, x + dx, y + dy)));
+      }
+      addRunLengths(counts, onSeam, loops);
+    }
+    return counts;
+  }
+
+  // Is the side between cells a and b (-1: no cell there) on a seam: are
+  // both cells covered, and by two different tiles? (With gaps off every
+  // cell is covered, except after a failed start, when nothing is: then
+  // there are no seams.)
+  function splitsTiles(a, b) {
+    return a >= 0 && b >= 0 && owner[a] >= 0 && owner[b] >= 0 && owner[a] !== owner[b];
+  }
+
+  // For each run of true in "flags" (true k times in a row, with false or
+  // the end of the list on both sides), counts[k] goes up by one. With
+  // "loops", the list goes round (its last entry is next to its first),
+  // so a run can go over the end: the list is then read starting from an
+  // entry that is false, where no run can be cut in two. If every entry
+  // is true, the whole loop is one run, as long as the list.
+  function addRunLengths(counts, flags, loops) {
+    const start = loops ? flags.indexOf(false) : 0;
+    if (start < 0) { addOne(counts, flags.length); return; }
+    let run = 0;
+    for (let k = 0; k < flags.length; k++) {
+      if (flags[(start + k) % flags.length]) { run++; continue; }
+      if (run > 0) addOne(counts, run);
+      run = 0;
+    }
+    if (run > 0) addOne(counts, run);
+  }
+
+  // counts[k] up by one, making the list longer first if it is too short.
+  function addOne(counts, k) {
+    while (counts.length <= k) counts.push(0);
+    counts[k]++;
+  }
+
 
   /* ===================================================================
      6. MESSAGES FROM THE PAGE, AND THE RUN LOOP
@@ -1142,7 +1222,7 @@ function tilePacking() {
   const api = {
     setup: setup, oneMove: oneMove, checkPacking: checkPacking, packingKey: packingKey,
     allPackings: allPackings, countPackings: countPackings, refillUniform: refillUniform,
-    heat: heat, resetHeat: resetHeat, stats: stats, subRectangles: subRectangles,
+    heat: heat, resetHeat: resetHeat, stats: stats, subRectangles: subRectangles, seams: seams,
     owner: function () { return owner; },
     placements: function () {
       return { count: P, start: plStart, cell: plCell, orient: plOrient, anchor: plAnchor, tileClass: plClass,
@@ -1218,7 +1298,9 @@ function tilePacking() {
   // setup's message. The sub-rectangles (square cells only) are counted
   // again only when the packing has changed, and while it plays only if
   // the last count took less than a tenth of the time since, so counting
-  // never slows the run much; the page keeps the last count it got.
+  // never slows the run much; the page keeps the last count it got. The
+  // seams (square cells, gaps off only) are quick to count, one look at
+  // each side of each cell, so every report has them.
   function report(send) {
     const copy = owner.slice();
     const message = { owner: copy, stats: stats(), traceTimes: Float64Array.from(trace.times),
@@ -1231,6 +1313,7 @@ function tilePacking() {
       newRun = false;
     }
     if (sendHeat) { message.heat = heat(); handOver.push(message.heat.buffer); }
+    if (!onTiling && !gaps) message.seams = seams();
     const waitMore = loop.playing && performance.now() - subEnded < 10 * subTook;
     if (!onTiling && subCountedAt !== changed && !waitMore) {
       const start = performance.now();

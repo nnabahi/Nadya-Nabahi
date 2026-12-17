@@ -195,6 +195,17 @@
             <h3 class="option-heading">Clusters of each color (as colored now) over time (gray: all of them)</h3>
             <canvas class="chart" id="clusters-chart"></canvas>
           </div>
+          <!-- The seams, side by side. Square cells with gaps off only (hidden otherwise). -->
+          <div class="stat" id="seam-box-horizontal">
+            <h3 class="option-heading">Horizontal seams in the packing now: how many of each length k</h3>
+            <canvas class="chart" id="seam-chart-horizontal"></canvas>
+            <p class="muted small" id="seam-info-horizontal"></p>
+          </div>
+          <div class="stat" id="seam-box-vertical">
+            <h3 class="option-heading">Vertical seams in the packing now: how many of each length k</h3>
+            <canvas class="chart" id="seam-chart-vertical"></canvas>
+            <p class="muted small" id="seam-info-vertical"></p>
+          </div>
           <!-- Square cells only (hidden on triangles and hexagons). -->
           <div class="stat" id="sub-box">
             <h3 class="option-heading">Sub-rectangles in the packing now: width m across, height n up</h3>

@@ -79,6 +79,7 @@ let placements = null;          // the chain's list of tile positions (section 1
 let latest = null;              // the latest packing, numbers and run so far from the chain
 let subCount = null;            // the chain's last count of sub-rectangles (section 7)
 let subShown = { w: 1, h: 1 };  // the biggest sub-rectangle seen this run (the chart's size)
+let seamShown = 1;              // the longest seam seen this run (how wide the seam charts go)
 const highlight = newHighlight();   // the clicked cell, whose cluster is highlighted (js/sim-highlight.js)
 
 // A small helper for this page: is "Average over time" ticked? (checked
@@ -117,6 +118,7 @@ function restart() {
   placements = null;
   subCount = null;
   subShown = { w: 1, h: 1 };
+  seamShown = 1;
   showMessage("");
   sim.setup({
     domain: domain, tiles: tiles,
@@ -337,7 +339,8 @@ function clickCell(event) {
    far for the charts (section 6 of the chain file): over the moves, the
    share of the cells covered by each tile and the share left empty, and
    the clusters of every "Color by" choice, so the clusters chart shows
-   the whole run whichever is picked.
+   the whole run whichever is picked. On square cells it also counts the
+   sub-rectangles of the packing now, and with gaps off its seams.
    ===================================================================== */
 
 // The line under the picture about the highlight: shown while a cluster
@@ -378,6 +381,7 @@ function showStats() {
   byId("tile-stats").innerHTML = rows;
   drawCoverChart();
   drawClustersChart();
+  drawSeamCharts();
   drawSubChart();
 }
 
@@ -389,6 +393,38 @@ function drawClustersChart() {
   byId("stat-clusters").textContent = now.reduce(function (a, b) { return a + b; }, 0).toLocaleString();
   regionsChart(byId("clusters-chart"), latest.traceTimes, clusters, scheme.count,
                function (k) { return defaultColor(k, scheme.count); }, "moves");
+}
+
+// The seams of the packing now, counted by seams in the chain file. The
+// chain sends them only for square cells with gaps off (with gaps on it
+// isn't settled what a seam next to a gap should be), so the charts are
+// hidden whenever a report comes without them. Two bar charts, one for
+// horizontal seams and one for vertical ones: the length k across, how
+// many seams of that length up. Both go up to the longest seam seen in
+// this run, in either direction, so the two can be compared and don't
+// jump about as the packing changes.
+function drawSeamCharts() {
+  const s = latest.seams;
+  byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = !s;
+  if (!s) return;
+  seamShown = Math.max(seamShown, s.horizontal.length - 1, s.vertical.length - 1);
+  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal");
+  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical");
+}
+
+// One seam chart: a bar for each length k = 1, 2, ..., counts[k] tall
+// (wholeBars, js/sim-charts.js), and the line under it ("info") saying
+// how many seams there are and how long the longest is. "word" is
+// "horizontal" or "vertical".
+function seamChart(canvas, info, counts, word) {
+  barChart(canvas, wholeBars(counts).slice(1),
+           { from: 0.5, to: seamShown + 0.5, whole: true, word: "length k" },
+           { from: 0, to: Math.max(1, ...counts), round: true, whole: true, word: "seams" });
+  const total = counts.reduce(function (a, b) { return a + b; }, 0);
+  info.textContent = (total === 0 ? "No " + word + " seams right now. " :
+    total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
+    "A seam: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
+    "(never along the domain's edge), as long as it can go.";
 }
 
 // The sub-rectangles of the packing now (square cells only), counted by
