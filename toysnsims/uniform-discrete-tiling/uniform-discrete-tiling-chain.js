@@ -1055,8 +1055,11 @@ function tilePacking() {
   // domain and tiled exactly by two or more tiles of the packing: every
   // cell in it is covered and no tile sticks out of it. A single tile
   // doesn't count (the "Each tile" table has those), and m x n and n x m
-  // are counted apart. On a torus a block is smaller than the torus, so
-  // it has four real sides.
+  // are counted apart. The whole domain, when it is a box, doesn't count
+  // either (nadya, 2026-12-17): with gaps off it is always tiled exactly,
+  // so it would always be there, and the chart would always stretch to
+  // the box's size. On a torus a block is smaller than the torus, so it
+  // has four real sides.
   //
   // Returns { width, height, counts }: counts[(n - 1) * width + (m - 1)]
   // is the number of m x n sub-rectangles, for m up to "width" and n up
@@ -1110,7 +1113,8 @@ function tilePacking() {
     let work = 0;
     for (let v = 0; v < n; v++) {
       if (!leftSide[v]) continue;
-      // The block that is v's own tile alone doesn't count.
+      // The block that is v's own tile alone doesn't count, and neither
+      // does the whole box (only on a box, not a torus: wholeBox below).
       const p = owner[v], own = plAnchor[p] === v, ownW = orientW[plOrient[p]], ownH = orientH[plOrient[p]];
       // m wide: the bottom row's m cells must all have a tile's bottom
       // side under them. "corner" is the block's lower-right cell.
@@ -1119,11 +1123,18 @@ function tilePacking() {
         for (let k = 0, first = v, last = corner; k < height && first >= 0; k++, first = up[first], last = up[last]) {
           if (++work > maxWork) return null;
           if (covered[first] < m || !leftSide[first] || !rightSide[last]) break;
-          if (top[first] >= m && !(own && m === ownW && k + 1 === ownH)) counts[k * width + m - 1]++;
+          if (top[first] >= m && !(own && m === ownW && k + 1 === ownH) && !wholeBox(m, k + 1)) counts[k * width + m - 1]++;
         }
       }
     }
     return { width: width, height: height, counts: counts };
+  }
+
+  // Is an m x h block the whole box? (A block as wide and as tall as the
+  // box around the domain can only be the whole box. On a torus no block
+  // is: blocks there are smaller than the torus.)
+  function wholeBox(m, h) {
+    return !wrapW && m === boxWidth && h === boxHeight;
   }
 
   // passRuns(test)[v]: how many cells in a row, from v to the right,
