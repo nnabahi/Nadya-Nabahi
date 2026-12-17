@@ -444,7 +444,9 @@ function drawSubChart() {
   const canvas = byId("sub-chart"), info = byId("sub-info");
   if (subCount.tooMany) {
     chartPen(canvas);   // (a blank chart)
-    info.textContent = "Too many blocks to count in this packing: almost every block counts when it is mostly 1×1 squares.";
+    info.textContent = "Too many blocks to count in this packing. That happens when it is mostly 1×1 squares, " +
+                       "or when its tiles line up in long straight seams, like the starting packing's strips: " +
+                       "then a big box holds millions of blocks or more, until the chain breaks the seams up.";
     return;
   }
   const counts = subCount.counts, width = subCount.width;
