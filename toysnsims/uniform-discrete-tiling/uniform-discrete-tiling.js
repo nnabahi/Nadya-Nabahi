@@ -433,7 +433,7 @@ function seamChart(canvas, info, counts, word, longest, logLog) {
 
 // The sub-rectangles of the packing now (square cells only), counted by
 // subRectangles in the chain file: an m x n block tiled exactly by two
-// or more tiles. A heat map with the width m across and the height n
+// or more tiles, other than the whole box. A heat map with the width m across and the height n
 // up, each square colored by how many there are on a log scale
 // (heatColor, js/sim-colors.js: dark blue for 1, red for the most), and
 // blank where there are none. It fits the last count: it shows the
@@ -463,8 +463,8 @@ function drawSubChart() {
   }, { from: 0.5, to: columns + 0.5, whole: true, word: "width m" },
      { from: 0.5, to: rows + 0.5, whole: true, word: "height n" });
   info.textContent = most === 0
-    ? "No block is tiled exactly by two or more tiles right now."
-    : "Color: how many m×n blocks are tiled exactly by two or more tiles (no gaps, no tile sticking out), " +
+    ? "No block (other than the whole box) is tiled exactly by two or more tiles right now."
+    : "Color: how many m×n blocks (not the whole box) are tiled exactly by two or more tiles (no gaps, no tile sticking out), " +
       "on a log scale from dark blue (1) to red (" + most.toLocaleString() + ", the most). Blank: none.";
 }
 
