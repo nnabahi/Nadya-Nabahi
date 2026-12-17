@@ -401,25 +401,34 @@ function drawClustersChart() {
 // hidden whenever a report comes without them. Two bar charts, one for
 // horizontal seams and one for vertical ones: the length k across, how
 // many seams of that length up. Both go up to the longest seam seen in
-// this run, in either direction, so the two can be compared and don't
-// jump about as the packing changes.
+// this run, in either direction (the starting packing's seams included),
+// so the two can be compared and don't jump about as the packing changes.
+// With "log-log scales" ticked (the default), both scales are
+// logarithmic, so a power law shows as bars falling along a straight line.
 function drawSeamCharts() {
   const s = latest.seams;
   byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = !s;
   if (!s) return;
   seamShown = Math.max(seamShown, s.horizontal.length - 1, s.vertical.length - 1);
-  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal");
-  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical");
+  const logLog = byId("seam-log").checked;
+  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal", logLog);
+  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", logLog);
 }
 
 // One seam chart: a bar for each length k = 1, 2, ..., counts[k] tall
 // (wholeBars, js/sim-charts.js), and the line under it ("info") saying
 // how many seams there are and how long the longest is. "word" is
-// "horizontal" or "vertical".
-function seamChart(canvas, info, counts, word) {
+// "horizontal" or "vertical". With "logLog", the length goes across on a
+// log scale (bar k still from k - 1/2 to k + 1/2, so short lengths get
+// wide bars and long ones thin bars packed close together) and the count
+// up on a log scale too, as log(count + 1), so a count of 0 sits at the
+// bottom. These are the same scales as the log-log cluster size charts
+// (stackedSizeBars, js/sim-charts.js).
+function seamChart(canvas, info, counts, word, logLog) {
   barChart(canvas, wholeBars(counts).slice(1),
-           { from: 0.5, to: seamShown + 0.5, whole: true, word: "length k" },
-           { from: 0, to: Math.max(1, ...counts), round: true, whole: true, word: "seams" });
+           { from: 0.5, to: seamShown + 0.5, scale: logLog ? "log" : "linear", whole: true, word: "length k" },
+           { from: 0, to: Math.max(1, ...counts), scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
+             word: logLog ? "seams (log-log)" : "seams" });
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
   info.textContent = (total === 0 ? "No " + word + " seams right now. " :
     total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
@@ -675,6 +684,7 @@ byId("gaps").addEventListener("change", function () { showGapsInfo(); restart();
 const showRadius = connectSliderAndBox("radius-slider", "set-radius", function (r) { showRadius(r); sendMoveSettings(); });
 byId("set-limit").addEventListener("change", sendMoveSettings);
 byId("show-disk").addEventListener("change", drawSoon);
+byId("seam-log").addEventListener("change", drawSoon);   // the seam charts' log-log scales
 
 // The picture.
 byId("color-by").addEventListener("change", drawSoon);
