@@ -78,6 +78,7 @@ let tiles = [];                 // the tiles: [{ w, h, weight }, ...]
 let placements = null;          // the chain's list of tile positions (section 1 of the chain)
 let latest = null;              // the latest packing, numbers and run so far from the chain
 let subCount = null;            // the chain's last count of sub-rectangles (section 7)
+let clusterCount = null;        // the chain's last count of the cluster sizes (section 7)
 const highlight = newHighlight();   // the clicked cell, whose cluster is highlighted (js/sim-highlight.js)
 
 // A small helper for this page: is "Average over time" ticked? (checked
@@ -105,6 +106,7 @@ const sim = runInWorker(tilePacking, [wrap, cellAt, blockStart, middleAt, corner
     showMessage(message.error);
   }
   if (message.subRectangles) subCount = message.subRectangles;   // (not every report has a new count)
+  if (message.clusterSizes) clusterCount = message.clusterSizes;  // (nor a new count of the cluster sizes)
   latest = message;
   drawSoon();
 });
@@ -115,6 +117,7 @@ function restart() {
   latest = null;
   placements = null;
   subCount = null;
+  clusterCount = null;
   showMessage("");
   sim.setup({
     domain: domain, tiles: tiles,
@@ -335,8 +338,11 @@ function clickCell(event) {
    far for the charts (section 6 of the chain file): over the moves, the
    share of the cells covered by each tile and the share left empty, and
    the clusters of every "Color by" choice, so the clusters chart shows
-   the whole run whichever is picked. On square cells it also counts the
-   sub-rectangles of the packing now, and with gaps off its seams.
+   the whole run whichever is picked. It counts the clusters of each
+   tile type in the packing now, and keeps the size of the origin's
+   cluster of each tile type in the run so far. On square cells it also
+   counts the sub-rectangles of the packing now, and with gaps off its
+   seams.
    ===================================================================== */
 
 // The line under the picture about the highlight: shown while a cluster
@@ -377,6 +383,7 @@ function showStats() {
   byId("tile-stats").innerHTML = rows;
   drawCoverChart();
   drawClustersChart();
+  drawClusterSizeCharts();
   drawSeamCharts();
   drawSubChart();
 }
@@ -410,26 +417,98 @@ function drawSeamCharts() {
   seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", longest, logLog);
 }
 
-// One seam chart: a bar for each length k = 1, 2, ..., counts[k] tall
-// (wholeBars, js/sim-charts.js), and the line under it ("info") saying
-// how many seams there are and how long the longest is. "word" is
-// "horizontal" or "vertical"; the length axis goes up to "longest". With "logLog", the length goes across on a
-// log scale (bar k still from k - 1/2 to k + 1/2, so short lengths get
-// wide bars and long ones thin bars packed close together) and the count
-// up on a log scale too, as log(count + 1), so a count of 0 sits at the
-// bottom. These are the same scales as the log-log cluster size charts
-// (stackedSizeBars, js/sim-charts.js).
+// One seam chart (sizeBars, below), and the line under it ("info")
+// saying how many seams there are and how long the longest is. "word" is
+// "horizontal" or "vertical"; the length axis goes up to "longest".
 function seamChart(canvas, info, counts, word, longest, logLog) {
-  barChart(canvas, wholeBars(counts).slice(1),
-           { from: 0.5, to: longest + 0.5, scale: logLog ? "log" : "linear", whole: true, word: "length k" },
-           { from: 0, to: Math.max(1, ...counts), scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
-             word: logLog ? "seams (log-log)" : "seams" });
+  sizeBars(canvas, counts, longest, logLog, "length k", "seams");
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
   info.textContent = (total === 0 ? "No " + word + " seams right now. " :
     total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
     "A seam: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
     "(never along the domain's edge), as long as it can go.";
 }
+
+// How many things there are of each size, as bars: counts[k] is how many
+// have size k, for k = 1, 2, ... (counts[0] is left out), one bar per
+// size (wholeBars, js/sim-charts.js), the size across up to "longest".
+// "xWord" and "yWord" say what the size is and what is counted. With
+// "logLog", the size goes across on a log scale (bar k still from
+// k - 1/2 to k + 1/2, so small sizes get wide bars and big ones thin
+// bars packed close together) and the count up on a log scale too, as
+// log(count + 1), so a count of 0 sits at the bottom: the same scales as
+// the log-log cluster size charts (stackedSizeBars, js/sim-charts.js).
+// The seam charts and the cluster charts all use it.
+function sizeBars(canvas, counts, longest, logLog, xWord, yWord) {
+  let tallest = 1;
+  for (let k = 1; k < counts.length; k++) tallest = Math.max(tallest, counts[k]);
+  barChart(canvas, wholeBars(counts).slice(1),
+           { from: 0.5, to: longest + 0.5, scale: logLog ? "log" : "linear", whole: true, word: xWord },
+           { from: 0, to: tallest, scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
+             word: logLog ? yWord + " (log-log)" : yWord });
+}
+
+// The clusters of one tile type, the one picked in the "Tile type" menu
+// (both turns of a tile are one type). A cluster is a connected piece of
+// the cells covered by tiles of that type (the clusters of "Color by:
+// tile"), and its size is its number of tiles. Two charts:
+//   - how many clusters there are of each size in the packing now
+//     (clusterSizes in the chain file, counted again only now and then
+//     on a big domain: the page keeps the last count, which also says
+//     the size of the origin's cluster then);
+//   - how often the origin's cluster had each size over the run so far,
+//     from the run's samples (originSizes in the chain file; the samples
+//     are spread evenly over the run, as for the charts over time). The
+//     origin is the middle cell. Size 0 (the origin is not covered by a
+//     tile of that type) can't go on a log scale, so its share is
+//     written under the chart instead.
+function drawClusterSizeCharts() {
+  showClusterTileChoices();
+  const t = Number(byId("cluster-tile").value), logLog = byId("cluster-log").checked;
+  const name = plainTileName(t);
+  if (clusterCount && clusterCount.counts[t]) {
+    const counts = clusterCount.counts[t];
+    sizeBars(byId("cluster-size-chart"), counts, Math.max(1, counts.length - 1), logLog, "size k (tiles)", "clusters");
+    const total = counts.reduce(function (a, b) { return a + b; }, 0);
+    byId("cluster-size-info").textContent = (total === 0 ? "No " + name + " clusters right now. " :
+      total.toLocaleString() + " cluster" + (total === 1 ? "" : "s") + " of " + name + " tiles, the biggest of " +
+      (counts.length - 1).toLocaleString() + " tiles. ") +
+      "A cluster: tiles of one type joined through shared sides.";
+  }
+
+  // The origin's cluster: its size in each sample of the run, for type t
+  // (the samples hold one size per tile type, one after another).
+  const perSample = tiles.length, samples = latest.traceOrigin;
+  let biggest = 0;
+  for (let k = t; k < samples.length; k += perSample) biggest = Math.max(biggest, samples[k]);
+  const counts = new Array(biggest + 1).fill(0);
+  for (let k = t; k < samples.length; k += perSample) counts[samples[k]]++;
+  const sampleCount = samples.length / perSample;
+  sizeBars(byId("origin-chart"), counts, Math.max(1, biggest), logLog, "size k (tiles)", "samples");
+  const now = clusterCount ? clusterCount.origin[t] : 0;
+  byId("origin-info").textContent = "The origin is the middle cell. " +
+    (now === 0 ? "Now it isn't covered by a " + name + " tile (size 0). "
+               : "Now it is in a cluster of " + now.toLocaleString() + " " + name + " tiles. ") +
+    "Over the run's " + sampleCount.toLocaleString() + " samples, its size was 0 in " +
+    (100 * counts[0] / Math.max(1, sampleCount)).toFixed(1) + "% of them (not on the chart).";
+}
+
+// The "Tile type" menu: one choice per tile, named like "2 × 3", made
+// again only when the tiles have changed (the choice picked is kept if
+// that tile is still there).
+function showClusterTileChoices() {
+  const menu = byId("cluster-tile");
+  const names = tiles.map(function (tile, k) { return plainTileName(k); });
+  const now = Array.from(menu.options, function (option) { return option.textContent; });
+  if (names.join("|") === now.join("|")) return;
+  const picked = Math.min(Number(menu.value) || 0, names.length - 1);
+  menu.innerHTML = names.map(function (name, k) { return '<option value="' + k + '">' + name + "</option>"; }).join("");
+  menu.value = String(picked);
+}
+
+// Tile k's name as plain text (tileName, above, writes "&times;" for
+// the page's HTML).
+function plainTileName(k) { return tileName(tiles[k]).replace("&times;", "×"); }
 
 // The sub-rectangles of the packing now (square cells only), counted by
 // subRectangles in the chain file: an m x n block tiled exactly by two
@@ -681,6 +760,8 @@ const showRadius = connectSliderAndBox("radius-slider", "set-radius", function (
 byId("set-limit").addEventListener("change", sendMoveSettings);
 byId("show-disk").addEventListener("change", drawSoon);
 byId("seam-log").addEventListener("change", drawSoon);   // the seam charts' log-log scales
+byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
+byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type
 
 // The picture.
 byId("color-by").addEventListener("change", drawSoon);

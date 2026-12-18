@@ -195,6 +195,20 @@
             <h3 class="option-heading">Clusters of each color (as colored now) over time (gray: all of them)</h3>
             <canvas class="chart" id="clusters-chart"></canvas>
           </div>
+          <!-- The clusters of one tile type, side by side. The page fills in
+               the tile type menu (cluster-tile) from the tiles. -->
+          <div class="stat">
+            <h3 class="option-heading">Clusters of one tile type in the packing now: how many of each size k</h3>
+            <div class="option-row">Tile type <select id="cluster-tile"></select>
+              <label class="muted small"><input type="checkbox" id="cluster-log" checked> log-log scales (both cluster charts)</label></div>
+            <canvas class="chart" id="cluster-size-chart"></canvas>
+            <p class="muted small" id="cluster-size-info"></p>
+          </div>
+          <div class="stat">
+            <h3 class="option-heading">The origin's cluster of that tile type, over the run: how often it had each size k</h3>
+            <canvas class="chart" id="origin-chart"></canvas>
+            <p class="muted small" id="origin-info"></p>
+          </div>
           <!-- The seams, side by side. Square cells with gaps off only (hidden otherwise). -->
           <div class="stat" id="seam-box-horizontal">
             <h3 class="option-heading">Horizontal seams in the packing now: how many of each length k</h3>
