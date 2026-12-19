@@ -8,6 +8,13 @@ is and where the details are. When one gets built, it moves out of here
 titles nadya shared on 2026-10-21. A title alone only names the topic;
 check the talk or paper before building.
 
+## The whole site
+
+- **Statistics on or off**: when the site is revamped, every sim page
+  should let you switch each statistic and chart on or off, since each one
+  slows the sim down (nadya, 2026-12-18, while adding the cluster size
+  charts to Uniform Discrete Tiling).
+
 ## Eden Growth
 
 - **A real 3D Eden model**: growth on the cubic lattice (cells are unit

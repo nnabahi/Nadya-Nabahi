@@ -105,7 +105,7 @@
             <option value="mine" hidden>My own tiles</option>
           </select>
         </div>
-        <!-- One row per tile (width x height, and its weight with a slider),
+        <!-- One row per tile (width x height, and its lambda with a slider),
              filled in by uniform-discrete-tiling.js. -->
         <div id="tile-rows"></div>
         <div class="option-row">
@@ -115,8 +115,9 @@
           <label><input type="checkbox" id="rotations" checked> Allow rotations</label>
         </div>
         <p class="muted small">
-          Weights: a packing's chance is proportional to the product of its tiles' weights.
-          All 1 = uniform. Weight 0 leaves the tile out.
+          &lambda;: each tile has weight e<sup>&lambda;</sup>, and a packing's chance is
+          proportional to the product of its tiles' weights. All 0 = uniform. To leave a
+          tile out, remove it.
         </p>
         </div>
         <div class="option-row">
@@ -195,6 +196,20 @@
             <h3 class="option-heading">Clusters of each color (as colored now) over time (gray: all of them)</h3>
             <canvas class="chart" id="clusters-chart"></canvas>
           </div>
+          <!-- The clusters of one tile type, side by side. The page fills in
+               the tile type menu (cluster-tile) from the tiles. -->
+          <div class="stat">
+            <h3 class="option-heading">Clusters of one tile type in the packing now: how many of each size k</h3>
+            <div class="option-row">Tile type <select id="cluster-tile"></select>
+              <label class="muted small"><input type="checkbox" id="cluster-log" checked> log-log scales (both cluster charts)</label></div>
+            <canvas class="chart" id="cluster-size-chart"></canvas>
+            <p class="muted small" id="cluster-size-info"></p>
+          </div>
+          <div class="stat">
+            <h3 class="option-heading">The origin's cluster of that tile type, over the run: how often it had each size k</h3>
+            <canvas class="chart" id="origin-chart"></canvas>
+            <p class="muted small" id="origin-info"></p>
+          </div>
           <!-- The seams, side by side. Square cells with gaps off only (hidden otherwise). -->
           <div class="stat" id="seam-box-horizontal">
             <h3 class="option-heading">Horizontal seams in the packing now: how many of each length k</h3>
@@ -250,16 +265,17 @@
           pile of cubes in a corner, seen from far away.
         </p>
         <p>
-          Each tile can also get a <strong>weight</strong>. Then a packing's chance
-          is proportional to the product of its tiles' weights: a heavier tile shows
-          up more often. All weights 1 is the uniform packing.
+          Each tile can also get a number <strong>&lambda;</strong>, which gives it the
+          weight e<sup>&lambda;</sup>. Then a packing's chance is proportional to the
+          product of its tiles' weights: a tile with a bigger &lambda; shows up more
+          often. All &lambda; = 0 (all weights 1) is the uniform packing.
         </p>
         <p>
           <strong>Things to try:</strong> switch between the presets; turn gaps off;
           make the mean radius bigger or smaller (the picture it ends up near stays
           the same, only the speed changes); color by direction; or switch to
           "Average over time". Click a spot to make one move there
-          yourself. Slide a tile's weight while it runs and watch that
+          yourself. Slide a tile's &lambda; while it runs and watch that
           tile take over or die out. Pick the Aztec diamond and look at the
           average to see the arctic circle, or pick Triangles and watch the empty
           corner fill with cubes. Zoom in with the mouse wheel, a pinch,
@@ -331,10 +347,13 @@
           whole-domain disk.)
         </p>
         <p>
-          <strong>Weights.</strong> Each tile <span class="tex">t</span> may have a
-          weight <span class="tex">\lambda_t \ge 0</span>. A tile of weight 0 is
-          removed from the tile list. The target is then
-          <span class="tex">\pi(\sigma) \propto w(\sigma) = \prod_{\text{tiles } t \in \sigma} \lambda_t</span>,
+          <strong>Weights.</strong> Each tile type <span class="tex">t</span> has a
+          number <span class="tex">\lambda_t \in \mathbb{R}</span> (0 unless changed).
+          With <span class="tex">k_t(\sigma)</span> the number of tiles of type
+          <span class="tex">t</span> in <span class="tex">\sigma</span> (both turns of a
+          tile are one type), the target is
+          <span class="tex">\pi(\sigma) \propto w(\sigma) = \exp\big(\sum_t \lambda_t k_t(\sigma)\big)</span>,
+          the product of the weights <span class="tex">e^{\lambda_t}</span> of its tiles,
           and step 4 moves to <span class="tex">\tau \in S(\sigma, B)</span> with
           probability <span class="tex">w(\tau) / \sum_{\rho \in S(\sigma, B)} w(\rho)</span>
           (a heat-bath move [1, Section 3.3]). The tiles outside
@@ -343,8 +362,17 @@
           sum are the same from <span class="tex">\sigma</span> and from
           <span class="tex">\tau</span>,
           <span class="tex">w(\sigma) P(\sigma, \tau) = w(\tau) P(\tau, \sigma)</span>:
-          detailed balance for <span class="tex">\pi</span>. All weights 1 is the
-          uniform case above.
+          detailed balance for <span class="tex">\pi</span>. All
+          <span class="tex">\lambda_t = 0</span> is the uniform case above. Without
+          gaps, every packing covers all of <span class="tex">D</span>, so
+          <span class="tex">\sum_t a_t k_t(\sigma) = |D|</span>, where
+          <span class="tex">a_t</span> is the number of cells of tile
+          <span class="tex">t</span>. Changing every <span class="tex">\lambda_t</span>
+          to <span class="tex">\lambda_t + c\, a_t</span> then multiplies every
+          <span class="tex">w(\sigma)</span> by the same
+          <span class="tex">e^{c|D|}</span>, which leaves
+          <span class="tex">\pi</span> unchanged. So one
+          <span class="tex">\lambda_t</span> may be fixed at 0.
         </p>
         <p>
           <strong>Listing the refills.</strong> <span class="tex">S(\sigma, B)</span> is

@@ -10,7 +10,8 @@
        neighboring cells. The domain code is shared with the other sims:
        the domains in js/sim-domains.js, and their options and the graph
        tool in js/sim-controls.js.
-     - Reads the tiles (rectangles, each with a weight) and the options.
+     - Reads the tiles (rectangles, each with a number lambda: its weight
+       is e^lambda) and the options.
      - Hands everything to the chain (uniform-discrete-tiling-chain.js), which runs
        in a second thread (a "Web Worker"), and draws every packing it
        sends back, with the statistics.
@@ -54,7 +55,8 @@ const DEFAULT_PRESET = "squares";
 const MAX_SIDE = 500;             // the biggest box or torus is 500 x 500 (squares or side lengths)
 const MAX_ORDER = 100;            // the biggest Aztec diamond (20,200 cells)
 const MAX_SIDE_HEXAGON = 60;      // the biggest hexagon of triangles (21,600 cells)
-const MAX_WEIGHT_SLIDER = 5;      // the weight sliders go from 0 to 5 (the boxes take any number >= 0)
+const MAX_LAMBDA_SLIDER = 5;      // the lambda sliders go from -5 to 5 (weights e^-5 = 0.0067 to e^5 = 148)
+const MAX_LAMBDA = 100;           // the lambda boxes take any number from -100 to 100 (beyond, e^lambda overflows)
 const MAX_TILE_SIDE = 20;         // tiles at most 20 x 20
 const WORK_LIMIT = 200000;        // search steps per move before it is skipped (see the chain)
 const MAX_PICTURE_HEIGHT = 600;   // in screen pixels
@@ -73,11 +75,12 @@ const DEFAULT_SPEED = 5;
 
 let lattice = "square";         // the cells: "square", "triangle" or "hexagon" (the Cells menu)
 let domain = null;              // the domain (js/sim-domains.js); its kind is domains.kind (section 8)
-let tiles = [];                 // the tiles: [{ w, h, weight }, ...]
+let tiles = [];                 // the tiles: [{ w, h, lambda }, ...] (tile weight e^lambda, section 9)
 
 let placements = null;          // the chain's list of tile positions (section 1 of the chain)
 let latest = null;              // the latest packing, numbers and run so far from the chain
 let subCount = null;            // the chain's last count of sub-rectangles (section 7)
+let clusterCount = null;        // the chain's last count of the cluster sizes (section 7)
 const highlight = newHighlight();   // the clicked cell, whose cluster is highlighted (js/sim-highlight.js)
 
 // A small helper for this page: is "Average over time" ticked? (checked
@@ -105,6 +108,7 @@ const sim = runInWorker(tilePacking, [wrap, cellAt, blockStart, middleAt, corner
     showMessage(message.error);
   }
   if (message.subRectangles) subCount = message.subRectangles;   // (not every report has a new count)
+  if (message.clusterSizes) clusterCount = message.clusterSizes;  // (nor a new count of the cluster sizes)
   latest = message;
   drawSoon();
 });
@@ -115,9 +119,10 @@ function restart() {
   latest = null;
   placements = null;
   subCount = null;
+  clusterCount = null;
   showMessage("");
   sim.setup({
-    domain: domain, tiles: tiles,
+    domain: domain, tiles: weightedTiles(),
     rotations: byId("rotations").checked, gaps: byId("gaps").checked,
     meanRadius: Number(byId("set-radius").value), sizeLimit: readWhole("set-limit", 1, 1e9, DEFAULTS.limit),
     workLimit: WORK_LIMIT, seed: byId("seed").value, heat: showingAverage(),
@@ -134,10 +139,9 @@ function sendMoveSettings() {
 }
 
 // New weights while it runs: the chain carries on with them, like a
-// Desmos slider. (A weight going to or from 0 changes which tiles are
-// used, so then it restarts instead: see section 9.)
+// Desmos slider.
 function sendWeights() {
-  sim.send({ type: "weights", weights: tiles.map(function (t) { return t.weight; }) });
+  sim.send({ type: "weights", weights: weightedTiles().map(function (t) { return t.weight; }) });
 }
 
 
@@ -335,8 +339,11 @@ function clickCell(event) {
    far for the charts (section 6 of the chain file): over the moves, the
    share of the cells covered by each tile and the share left empty, and
    the clusters of every "Color by" choice, so the clusters chart shows
-   the whole run whichever is picked. On square cells it also counts the
-   sub-rectangles of the packing now, and with gaps off its seams.
+   the whole run whichever is picked. It counts the clusters of each
+   tile type in the packing now, and keeps the size of the origin's
+   cluster of each tile type in the run so far. On square cells it also
+   counts the sub-rectangles of the packing now, and with gaps off its
+   seams.
    ===================================================================== */
 
 // The line under the picture about the highlight: shown while a cluster
@@ -377,6 +384,7 @@ function showStats() {
   byId("tile-stats").innerHTML = rows;
   drawCoverChart();
   drawClustersChart();
+  drawClusterSizeCharts();
   drawSeamCharts();
   drawSubChart();
 }
@@ -410,26 +418,98 @@ function drawSeamCharts() {
   seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", longest, logLog);
 }
 
-// One seam chart: a bar for each length k = 1, 2, ..., counts[k] tall
-// (wholeBars, js/sim-charts.js), and the line under it ("info") saying
-// how many seams there are and how long the longest is. "word" is
-// "horizontal" or "vertical"; the length axis goes up to "longest". With "logLog", the length goes across on a
-// log scale (bar k still from k - 1/2 to k + 1/2, so short lengths get
-// wide bars and long ones thin bars packed close together) and the count
-// up on a log scale too, as log(count + 1), so a count of 0 sits at the
-// bottom. These are the same scales as the log-log cluster size charts
-// (stackedSizeBars, js/sim-charts.js).
+// One seam chart (sizeBars, below), and the line under it ("info")
+// saying how many seams there are and how long the longest is. "word" is
+// "horizontal" or "vertical"; the length axis goes up to "longest".
 function seamChart(canvas, info, counts, word, longest, logLog) {
-  barChart(canvas, wholeBars(counts).slice(1),
-           { from: 0.5, to: longest + 0.5, scale: logLog ? "log" : "linear", whole: true, word: "length k" },
-           { from: 0, to: Math.max(1, ...counts), scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
-             word: logLog ? "seams (log-log)" : "seams" });
+  sizeBars(canvas, counts, longest, logLog, "length k", "seams");
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
   info.textContent = (total === 0 ? "No " + word + " seams right now. " :
     total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
     "A seam: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
     "(never along the domain's edge), as long as it can go.";
 }
+
+// How many things there are of each size, as bars: counts[k] is how many
+// have size k, for k = 1, 2, ... (counts[0] is left out), one bar per
+// size (wholeBars, js/sim-charts.js), the size across up to "longest".
+// "xWord" and "yWord" say what the size is and what is counted. With
+// "logLog", the size goes across on a log scale (bar k still from
+// k - 1/2 to k + 1/2, so small sizes get wide bars and big ones thin
+// bars packed close together) and the count up on a log scale too, as
+// log(count + 1), so a count of 0 sits at the bottom: the same scales as
+// the log-log cluster size charts (stackedSizeBars, js/sim-charts.js).
+// The seam charts and the cluster charts all use it.
+function sizeBars(canvas, counts, longest, logLog, xWord, yWord) {
+  let tallest = 1;
+  for (let k = 1; k < counts.length; k++) tallest = Math.max(tallest, counts[k]);
+  barChart(canvas, wholeBars(counts).slice(1),
+           { from: 0.5, to: longest + 0.5, scale: logLog ? "log" : "linear", whole: true, word: xWord },
+           { from: 0, to: tallest, scale: logLog ? "log+1" : "linear", round: !logLog, whole: true,
+             word: logLog ? yWord + " (log-log)" : yWord });
+}
+
+// The clusters of one tile type, the one picked in the "Tile type" menu
+// (both turns of a tile are one type). A cluster is a connected piece of
+// the cells covered by tiles of that type (the clusters of "Color by:
+// tile"), and its size is its number of tiles. Two charts:
+//   - how many clusters there are of each size in the packing now
+//     (clusterSizes in the chain file, counted again only now and then
+//     on a big domain: the page keeps the last count, which also says
+//     the size of the origin's cluster then);
+//   - how often the origin's cluster had each size over the run so far,
+//     from the run's samples (originSizes in the chain file; the samples
+//     are spread evenly over the run, as for the charts over time). The
+//     origin is the middle cell. Size 0 (the origin is not covered by a
+//     tile of that type) can't go on a log scale, so its share is
+//     written under the chart instead.
+function drawClusterSizeCharts() {
+  showClusterTileChoices();
+  const t = Number(byId("cluster-tile").value), logLog = byId("cluster-log").checked;
+  const name = plainTileName(t);
+  if (clusterCount && clusterCount.counts[t]) {
+    const counts = clusterCount.counts[t];
+    sizeBars(byId("cluster-size-chart"), counts, Math.max(1, counts.length - 1), logLog, "size k (tiles)", "clusters");
+    const total = counts.reduce(function (a, b) { return a + b; }, 0);
+    byId("cluster-size-info").textContent = (total === 0 ? "No " + name + " clusters right now. " :
+      total.toLocaleString() + " cluster" + (total === 1 ? "" : "s") + " of " + name + " tiles, the biggest of " +
+      (counts.length - 1).toLocaleString() + " tiles. ") +
+      "A cluster: tiles of one type joined through shared sides.";
+  }
+
+  // The origin's cluster: its size in each sample of the run, for type t
+  // (the samples hold one size per tile type, one after another).
+  const perSample = tiles.length, samples = latest.traceOrigin;
+  let biggest = 0;
+  for (let k = t; k < samples.length; k += perSample) biggest = Math.max(biggest, samples[k]);
+  const counts = new Array(biggest + 1).fill(0);
+  for (let k = t; k < samples.length; k += perSample) counts[samples[k]]++;
+  const sampleCount = samples.length / perSample;
+  sizeBars(byId("origin-chart"), counts, Math.max(1, biggest), logLog, "size k (tiles)", "samples");
+  const now = clusterCount ? clusterCount.origin[t] : 0;
+  byId("origin-info").textContent = "The origin is the middle cell. " +
+    (now === 0 ? "Now it isn't covered by a " + name + " tile (size 0). "
+               : "Now it is in a cluster of " + now.toLocaleString() + " " + name + " tiles. ") +
+    "Over the run's " + sampleCount.toLocaleString() + " samples, its size was 0 in " +
+    (100 * counts[0] / Math.max(1, sampleCount)).toFixed(1) + "% of them (not on the chart).";
+}
+
+// The "Tile type" menu: one choice per tile, named like "2 × 3", made
+// again only when the tiles have changed (the choice picked is kept if
+// that tile is still there).
+function showClusterTileChoices() {
+  const menu = byId("cluster-tile");
+  const names = tiles.map(function (tile, k) { return plainTileName(k); });
+  const now = Array.from(menu.options, function (option) { return option.textContent; });
+  if (names.join("|") === now.join("|")) return;
+  const picked = Math.min(Number(menu.value) || 0, names.length - 1);
+  menu.innerHTML = names.map(function (name, k) { return '<option value="' + k + '">' + name + "</option>"; }).join("");
+  menu.value = String(picked);
+}
+
+// Tile k's name as plain text (tileName, above, writes "&times;" for
+// the page's HTML).
+function plainTileName(k) { return tileName(tiles[k]).replace("&times;", "×"); }
 
 // The sub-rectangles of the packing now (square cells only), counted by
 // subRectangles in the chain file: an m x n block tiled exactly by two
@@ -568,7 +648,7 @@ function useLattice() {
   byId("square-tiles").hidden = lattice !== "square";
   byId("pair-tiles").hidden = lattice === "square";
   if (lattice === "square") { usePreset(DEFAULT_PRESET); domains.useBox(); return; }
-  tiles = [{ w: 2, h: 1, weight: 1 }];
+  tiles = [{ w: 2, h: 1, lambda: 0 }];
   if (lattice === "triangle") useHexagon(true);
   else { byId("color-by").value = "direction"; domains.useBox(); }
 }
@@ -578,11 +658,24 @@ function useLattice() {
    9. THE TILES
    ---------------------------------------------------------------------
    One row per tile: its width and height, a button to remove it, and
-   under them its weight, as a number box and a slider. Changing a size
-   restarts the chain (a new starting packing). Moving a weight lets the
-   chain carry on with the new weight, like a Desmos slider, unless the
-   weight goes to or from 0 (that adds or removes the tile: a restart).
+   under them its number lambda, as a number box and a slider. Changing
+   a size restarts the chain (a new starting packing). Moving a lambda
+   lets the chain carry on with the new weight, like a Desmos slider.
+
+   LAMBDA (nadya, 2026-12-19). The chain weighs a packing with k_t tiles
+   of type t by the product of e^(lambda_t * k_t) over the types: tile
+   type t has weight e^lambda_t (weightedTiles, below, hands the chain
+   those weights). So lambda = 0 is weight 1 (all 0 is the uniform
+   distribution), lambda = 1 is weight e = 2.72 and lambda = -1 is weight
+   1/e = 0.37. To leave a tile out (lambda = -infinity), remove it.
    ===================================================================== */
+
+// The tiles as the chain takes them: { w, h, weight } with weight
+// e^lambda.
+function weightedTiles() {
+  return tiles.map(function (t) { return { w: t.w, h: t.h, weight: Math.exp(t.lambda) }; });
+}
+
 function showTileRows() {
   const names = defaultColors(tiles.length);
   let html = "";
@@ -592,27 +685,31 @@ function showTileRows() {
       ' &times; <input type="number" min="1" max="' + MAX_TILE_SIDE + '" step="1" value="' + t.h + '" data-tile="' + k + '" data-side="h">' +
       (tiles.length > 1 ? ' <button class="tool-button" data-remove="' + k + '" title="Remove this tile">Remove</button>' : "") +
       "</div>" +
-      '<div class="option-row">weight <input type="number" min="0" step="0.05" value="' + t.weight + '" data-weight-box="' + k + '">' +
-      ' <input type="range" class="wide-range" min="0" max="' + MAX_WEIGHT_SLIDER + '" step="0.05" value="' +
-      Math.min(t.weight, MAX_WEIGHT_SLIDER) + '" data-weight-slider="' + k + '"></div>';
+      '<div class="option-row">&lambda; <input type="number" min="' + (-MAX_LAMBDA) + '" max="' + MAX_LAMBDA +
+      '" step="0.05" value="' + t.lambda + '" data-lambda-box="' + k + '">' +
+      ' <input type="range" class="wide-range" min="' + (-MAX_LAMBDA_SLIDER) + '" max="' + MAX_LAMBDA_SLIDER +
+      '" step="0.05" value="' + sliderLambda(t.lambda) + '" data-lambda-slider="' + k + '"></div>';
   });
   byId("tile-rows").innerHTML = html;
 }
 
-// Use a new weight for tile k (from its box or its slider).
-function setWeight(k, weight) {
-  if (!isFinite(weight) || weight < 0) weight = 1;
-  const before = tiles[k].weight;
-  tiles[k].weight = weight;
+// Use a new lambda for tile k (from its box or its slider): a number
+// from -MAX_LAMBDA to MAX_LAMBDA (0 if the box holds no number).
+function setLambda(k, lambda) {
+  if (!isFinite(lambda)) lambda = 0;
+  lambda = Math.min(Math.max(lambda, -MAX_LAMBDA), MAX_LAMBDA);
+  tiles[k].lambda = lambda;
   const row = byId("tile-rows");
-  row.querySelector('[data-weight-box="' + k + '"]').value = weight;
-  row.querySelector('[data-weight-slider="' + k + '"]').value = Math.min(weight, MAX_WEIGHT_SLIDER);
-  if ((before > 0) !== (weight > 0)) restart();   // the tile comes in or goes out
-  else sendWeights();
+  row.querySelector('[data-lambda-box="' + k + '"]').value = lambda;
+  row.querySelector('[data-lambda-slider="' + k + '"]').value = sliderLambda(lambda);
+  sendWeights();
 }
 
+// Where the slider sits for this lambda: at its end if lambda is past it.
+function sliderLambda(lambda) { return Math.min(Math.max(lambda, -MAX_LAMBDA_SLIDER), MAX_LAMBDA_SLIDER); }
+
 function usePreset(name) {
-  tiles = PRESETS[name].map(function (t) { return { w: t[0], h: t[1], weight: 1 }; });
+  tiles = PRESETS[name].map(function (t) { return { w: t[0], h: t[1], lambda: 0 }; });
   byId("preset").value = name;
   showTileRows();
 }
@@ -625,12 +722,12 @@ function tilesEdited() {
 }
 
 byId("tile-rows").addEventListener("input", function (event) {
-  const slider = event.target.dataset.weightSlider;
-  if (slider !== undefined) setWeight(Number(slider), Number(event.target.value));
+  const slider = event.target.dataset.lambdaSlider;
+  if (slider !== undefined) setLambda(Number(slider), Number(event.target.value));
 });
 byId("tile-rows").addEventListener("change", function (event) {
   const box = event.target;
-  if (box.dataset.weightBox !== undefined) { setWeight(Number(box.dataset.weightBox), Number(box.value)); return; }
+  if (box.dataset.lambdaBox !== undefined) { setLambda(Number(box.dataset.lambdaBox), Number(box.value)); return; }
   if (!box.dataset.tile) return;
   let v = Math.round(Number(box.value));
   if (!isFinite(v) || v < 1) v = 1;
@@ -644,7 +741,7 @@ byId("tile-rows").addEventListener("click", function (event) {
   tilesEdited();
 });
 byId("add-tile").addEventListener("click", function () {
-  tiles.push({ w: 2, h: 1, weight: 1 });
+  tiles.push({ w: 2, h: 1, lambda: 0 });
   tilesEdited();
 });
 byId("preset").addEventListener("change", function () {
@@ -681,6 +778,8 @@ const showRadius = connectSliderAndBox("radius-slider", "set-radius", function (
 byId("set-limit").addEventListener("change", sendMoveSettings);
 byId("show-disk").addEventListener("change", drawSoon);
 byId("seam-log").addEventListener("change", drawSoon);   // the seam charts' log-log scales
+byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
+byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type
 
 // The picture.
 byId("color-by").addEventListener("change", drawSoon);

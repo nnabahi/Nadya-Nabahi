@@ -15,7 +15,8 @@
      likely.
 
      WEIGHTS (nadya, 2026-10-05). Each tile may also get a weight, a
-     number >= 0 (1 when not given). Then the long-run probability of a
+     number >= 0 (1 when not given). (Since 2026-12-19 the page sets
+     each tile's weight as e^lambda, from its number lambda.) Then the long-run probability of a
      packing is proportional to the product of the weights of its tiles:
      with weights 2 and 1, a packing with three tiles of the first kind
      is 2^3 = 8 times as likely as one with none. All weights 1 is the
@@ -190,6 +191,8 @@ function tilePacking() {
   // tile's weight.
   let orientW = [], orientH = [], orientTile = [], orientLogWeight = [];
   let tilesGiven = 0;
+  let tileArea = [];          // tileArea[k]: the cells in one tile of the k-th tile given (w * h; 2 for a pair of cells)
+  let origin = 0;             // the origin: the middle cell (middleCell, section 5)
 
   // The placements, numbered 0 .. P-1. Placement p covers the cells
   // plCell[plStart[p]] .. plCell[plStart[p + 1] - 1], has orientation
@@ -271,6 +274,9 @@ function tilePacking() {
         for (let o = 0; o < 3; o++) { orientW.push(2); orientH.push(1); orientTile.push(0); orientLogWeight.push(Math.log(weight)); }
       }
     }
+
+    tileArea = s.tiles.map(function (t) { return t.w * t.h; });
+    origin = middleCell();
 
     if (onTiling) listPairs(); else listPlacements();
 
@@ -1236,6 +1242,65 @@ function tilePacking() {
     counts[k]++;
   }
 
+  // CLUSTER SIZES (nadya, 2026-12-18). A cluster of a tile type is a
+  // connected piece of the cells covered by tiles of that type (a tile
+  // and its turned copy are one type), two cells being joined when they
+  // share a side: the clusters of "Color by: tile" (section 7). Its SIZE
+  // is its number of tiles: its cells divided by the cells of one tile.
+  // Returns { counts, origin }: "counts" has one list per tile type,
+  // where list[k] is the number of its clusters of size k (list[0] is
+  // always 0), and "origin" is the size of the origin's cluster of each
+  // tile type now (originSizes, below).
+  function clusterSizes() {
+    const counts = [], colors = tileColors();
+    for (let t = 0; t < tilesGiven; t++) counts.push([0]);
+    const regions = findRegions(domain, colors);   // (js/sim-domains.js)
+    regions.areas.forEach(function (area, r) {
+      const t = regions.color[r];
+      addOne(counts[t], area / tileArea[t]);
+    });
+    return { counts: counts, origin: originSizes(colors) };
+  }
+
+  // The size of the origin's cluster of each tile type: one number per
+  // tile type, all 0 but the one for the type of the tile covering the
+  // origin (all 0 when the origin is a gap). "colors" are each cell's
+  // tile type (tileColors, below). Only the origin's own cluster is
+  // searched (spreadRegion, js/sim-domains.js).
+  function originSizes(colors) {
+    const sizes = new Array(tilesGiven).fill(0);
+    const p = owner[origin];
+    if (p < 0) return sizes;
+    const t = orientTile[plOrient[p]];
+    sizes[t] = spreadRegion(domain, colors, origin, new Uint8Array(n)).length / tileArea[t];
+    return sizes;
+  }
+
+  // Each cell's tile type (-1 for a gap): the colors of "Color by: tile"
+  // (colorScheme and cellColors, section 7).
+  function tileColors() {
+    const pl = api.placements();
+    return cellColors(owner, pl, colorScheme("tile", pl, tilesGiven));
+  }
+
+  // THE ORIGIN: the cell whose middle is nearest the middle of the box
+  // around the domain in the picture. For a box that is its middle cell
+  // (when four cells are as near, the first of them: the lower left).
+  function middleCell() {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of middles) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    let best = 0, bestFar = Infinity;
+    middles.forEach(function (middle, v) {
+      const far = Math.hypot(middle[0] - cx, middle[1] - cy);
+      if (far < bestFar) { best = v; bestFar = far; }
+    });
+    return best;
+  }
+
 
   /* ===================================================================
      6. MESSAGES FROM THE PAGE, AND THE RUN LOOP
@@ -1245,6 +1310,7 @@ function tilePacking() {
     setup: setup, oneMove: oneMove, checkPacking: checkPacking, packingKey: packingKey,
     allPackings: allPackings, countPackings: countPackings, refillUniform: refillUniform,
     heat: heat, resetHeat: resetHeat, stats: stats, subRectangles: subRectangles, seams: seams,
+    clusterSizes: clusterSizes,
     owner: function () { return owner; },
     placements: function () {
       return { count: P, start: plStart, cell: plCell, orient: plOrient, anchor: plAnchor, tileClass: plClass,
@@ -1258,22 +1324,55 @@ function tilePacking() {
   let newRun = false;        // has the page still to get this run's placements?
   let trace = null;          // the run so far, for the charts (keepSample, js/sim-worker.js)
   const COLOR_BY = ["tile", "direction", "checker"];   // the "Color by" choices (section 7)
-  let subCountedAt = -1;     // the "changed" count when the sub-rectangles were last counted (-1: not yet this run)
-  let subTook = 0, subEnded = 0;   // how long that count took, and when it ended (milliseconds)
+  const subRecount = newRecount();       // when to count the sub-rectangles again
+  const clusterRecount = newRecount();   // when to count the cluster sizes again
+
+  // Counts that are slow on a big domain (the sub-rectangles, the cluster
+  // sizes) are not redone in every report. Each has its own "recount":
+  //   recount.due()      should it be counted again now? Only if the
+  //                      packing has changed since the last count, and
+  //                      while the chain plays, only if the last count
+  //                      took less than a tenth of the time since it
+  //                      ended, so counting never slows the run much
+  //   recount.run(count) count it (the function "count") and remember
+  //                      when and how long that took; returns the count
+  //   recount.reset()    a new run: count it again at the next report
+  function newRecount() {
+    let countedAt = -1;          // the "changed" count at the last count (-1: not yet this run)
+    let took = 0, ended = 0;     // how long the last count took, and when it ended (milliseconds)
+    return {
+      due: function () {
+        const waitMore = loop.playing && performance.now() - ended < 10 * took;
+        return countedAt !== changed && !waitMore;
+      },
+      run: function (count) {
+        const start = performance.now();
+        const result = count();
+        ended = performance.now();
+        took = ended - start;
+        countedAt = changed;
+        return result;
+      },
+      reset: function () { countedAt = -1; },
+    };
+  }
 
   // A sample for the charts, after each move: the share of the cells
   // each tile covers, and the empty cells' share; and the clusters of
   // each color in every "Color by" choice (section 7), counted only
   // when a sample is due (countPieces, js/sim-domains.js), so the
-  // clusters chart shows the whole run whichever is picked.
+  // clusters chart shows the whole run whichever is picked; and the size
+  // of the origin's cluster of each tile type (originSizes, section 5),
+  // so its chart shows the whole run whichever tile type is picked.
   function takeSample() {
     keepSample(trace, moves, function () {
       const cover = coverCounts();
       const values = { shares: cover.cells.concat([cover.empty]).map(function (k) { return k / n; }) };
       const pl = api.placements();
       for (const by of COLOR_BY) {
-        const scheme = colorScheme(by, pl, tilesGiven);
-        values[by] = countPieces(domain, cellColors(owner, pl, scheme), scheme.count);
+        const scheme = colorScheme(by, pl, tilesGiven), colors = cellColors(owner, pl, scheme);
+        values[by] = countPieces(domain, colors, scheme.count);
+        if (by === "tile") values.origin = originSizes(colors);
       }
       return values;
     });
@@ -1298,7 +1397,8 @@ function tilePacking() {
       sendHeat = message.heat;
       error = setup(message);
       newRun = true;
-      subCountedAt = -1;
+      subRecount.reset();
+      clusterRecount.reset();
       trace = newTrace();
       takeSample();
     },
@@ -1317,16 +1417,16 @@ function tilePacking() {
 
   // Send the packing (who covers each cell), the numbers and the run so
   // far to the page, and in a run's first report its placements and the
-  // setup's message. The sub-rectangles (square cells only) are counted
-  // again only when the packing has changed, and while it plays only if
-  // the last count took less than a tenth of the time since, so counting
-  // never slows the run much; the page keeps the last count it got. The
-  // seams (square cells, gaps off only) are quick to count, one look at
-  // each side of each cell, so every report has them.
+  // setup's message. The sub-rectangles (square cells
+  // only) and the cluster sizes are counted again only when their
+  // recount is due (newRecount, above); the page keeps the last count it
+  // got. The seams (square cells, gaps off only) are quick to count, so
+  // every report has them.
   function report(send) {
     const copy = owner.slice();
     const message = { owner: copy, stats: stats(), traceTimes: Float64Array.from(trace.times),
-                      traceShares: Float64Array.from(trace.lists.shares), traceClusters: {} };
+                      traceShares: Float64Array.from(trace.lists.shares), traceClusters: {},
+                      traceOrigin: Int32Array.from(trace.lists.origin) };
     for (const by of COLOR_BY) message.traceClusters[by] = Int32Array.from(trace.lists[by]);
     const handOver = [copy.buffer];   // handed over instead of copied again
     if (newRun) {
@@ -1336,15 +1436,11 @@ function tilePacking() {
     }
     if (sendHeat) { message.heat = heat(); handOver.push(message.heat.buffer); }
     if (!onTiling && !gaps) message.seams = seams();
-    const waitMore = loop.playing && performance.now() - subEnded < 10 * subTook;
-    if (!onTiling && subCountedAt !== changed && !waitMore) {
-      const start = performance.now();
-      message.subRectangles = subRectangles() || { tooMany: true };
+    if (!onTiling && subRecount.due()) {
+      message.subRectangles = subRecount.run(subRectangles) || { tooMany: true };
       if (message.subRectangles.counts) handOver.push(message.subRectangles.counts.buffer);
-      subEnded = performance.now();
-      subTook = subEnded - start;
-      subCountedAt = changed;
     }
+    if (clusterRecount.due()) message.clusterSizes = clusterRecount.run(clusterSizes);
     send(message, handOver);
   }
 }
