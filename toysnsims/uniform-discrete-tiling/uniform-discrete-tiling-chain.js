@@ -15,7 +15,8 @@
      likely.
 
      WEIGHTS (nadya, 2026-10-05). Each tile may also get a weight, a
-     number >= 0 (1 when not given). Then the long-run probability of a
+     number >= 0 (1 when not given). (Since 2026-12-19 the page sets
+     each tile's weight as e^lambda, from its number lambda.) Then the long-run probability of a
      packing is proportional to the product of the weights of its tiles:
      with weights 2 and 1, a packing with three tiles of the first kind
      is 2^3 = 8 times as likely as one with none. All weights 1 is the

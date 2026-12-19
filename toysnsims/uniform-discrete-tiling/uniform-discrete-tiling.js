@@ -10,7 +10,8 @@
        neighboring cells. The domain code is shared with the other sims:
        the domains in js/sim-domains.js, and their options and the graph
        tool in js/sim-controls.js.
-     - Reads the tiles (rectangles, each with a weight) and the options.
+     - Reads the tiles (rectangles, each with a number lambda: its weight
+       is e^lambda) and the options.
      - Hands everything to the chain (uniform-discrete-tiling-chain.js), which runs
        in a second thread (a "Web Worker"), and draws every packing it
        sends back, with the statistics.
@@ -54,7 +55,8 @@ const DEFAULT_PRESET = "squares";
 const MAX_SIDE = 500;             // the biggest box or torus is 500 x 500 (squares or side lengths)
 const MAX_ORDER = 100;            // the biggest Aztec diamond (20,200 cells)
 const MAX_SIDE_HEXAGON = 60;      // the biggest hexagon of triangles (21,600 cells)
-const MAX_WEIGHT_SLIDER = 5;      // the weight sliders go from 0 to 5 (the boxes take any number >= 0)
+const MAX_LAMBDA_SLIDER = 5;      // the lambda sliders go from -5 to 5 (weights e^-5 = 0.0067 to e^5 = 148)
+const MAX_LAMBDA = 100;           // the lambda boxes take any number from -100 to 100 (beyond, e^lambda overflows)
 const MAX_TILE_SIDE = 20;         // tiles at most 20 x 20
 const WORK_LIMIT = 200000;        // search steps per move before it is skipped (see the chain)
 const MAX_PICTURE_HEIGHT = 600;   // in screen pixels
@@ -73,7 +75,7 @@ const DEFAULT_SPEED = 5;
 
 let lattice = "square";         // the cells: "square", "triangle" or "hexagon" (the Cells menu)
 let domain = null;              // the domain (js/sim-domains.js); its kind is domains.kind (section 8)
-let tiles = [];                 // the tiles: [{ w, h, weight }, ...]
+let tiles = [];                 // the tiles: [{ w, h, lambda }, ...] (tile weight e^lambda, section 9)
 
 let placements = null;          // the chain's list of tile positions (section 1 of the chain)
 let latest = null;              // the latest packing, numbers and run so far from the chain
@@ -120,7 +122,7 @@ function restart() {
   clusterCount = null;
   showMessage("");
   sim.setup({
-    domain: domain, tiles: tiles,
+    domain: domain, tiles: weightedTiles(),
     rotations: byId("rotations").checked, gaps: byId("gaps").checked,
     meanRadius: Number(byId("set-radius").value), sizeLimit: readWhole("set-limit", 1, 1e9, DEFAULTS.limit),
     workLimit: WORK_LIMIT, seed: byId("seed").value, heat: showingAverage(),
@@ -137,10 +139,9 @@ function sendMoveSettings() {
 }
 
 // New weights while it runs: the chain carries on with them, like a
-// Desmos slider. (A weight going to or from 0 changes which tiles are
-// used, so then it restarts instead: see section 9.)
+// Desmos slider.
 function sendWeights() {
-  sim.send({ type: "weights", weights: tiles.map(function (t) { return t.weight; }) });
+  sim.send({ type: "weights", weights: weightedTiles().map(function (t) { return t.weight; }) });
 }
 
 
@@ -647,7 +648,7 @@ function useLattice() {
   byId("square-tiles").hidden = lattice !== "square";
   byId("pair-tiles").hidden = lattice === "square";
   if (lattice === "square") { usePreset(DEFAULT_PRESET); domains.useBox(); return; }
-  tiles = [{ w: 2, h: 1, weight: 1 }];
+  tiles = [{ w: 2, h: 1, lambda: 0 }];
   if (lattice === "triangle") useHexagon(true);
   else { byId("color-by").value = "direction"; domains.useBox(); }
 }
@@ -657,11 +658,24 @@ function useLattice() {
    9. THE TILES
    ---------------------------------------------------------------------
    One row per tile: its width and height, a button to remove it, and
-   under them its weight, as a number box and a slider. Changing a size
-   restarts the chain (a new starting packing). Moving a weight lets the
-   chain carry on with the new weight, like a Desmos slider, unless the
-   weight goes to or from 0 (that adds or removes the tile: a restart).
+   under them its number lambda, as a number box and a slider. Changing
+   a size restarts the chain (a new starting packing). Moving a lambda
+   lets the chain carry on with the new weight, like a Desmos slider.
+
+   LAMBDA (nadya, 2026-12-19). The chain weighs a packing with k_t tiles
+   of type t by the product of e^(lambda_t * k_t) over the types: tile
+   type t has weight e^lambda_t (weightedTiles, below, hands the chain
+   those weights). So lambda = 0 is weight 1 (all 0 is the uniform
+   distribution), lambda = 1 is weight e = 2.72 and lambda = -1 is weight
+   1/e = 0.37. To leave a tile out (lambda = -infinity), remove it.
    ===================================================================== */
+
+// The tiles as the chain takes them: { w, h, weight } with weight
+// e^lambda.
+function weightedTiles() {
+  return tiles.map(function (t) { return { w: t.w, h: t.h, weight: Math.exp(t.lambda) }; });
+}
+
 function showTileRows() {
   const names = defaultColors(tiles.length);
   let html = "";
@@ -671,27 +685,31 @@ function showTileRows() {
       ' &times; <input type="number" min="1" max="' + MAX_TILE_SIDE + '" step="1" value="' + t.h + '" data-tile="' + k + '" data-side="h">' +
       (tiles.length > 1 ? ' <button class="tool-button" data-remove="' + k + '" title="Remove this tile">Remove</button>' : "") +
       "</div>" +
-      '<div class="option-row">weight <input type="number" min="0" step="0.05" value="' + t.weight + '" data-weight-box="' + k + '">' +
-      ' <input type="range" class="wide-range" min="0" max="' + MAX_WEIGHT_SLIDER + '" step="0.05" value="' +
-      Math.min(t.weight, MAX_WEIGHT_SLIDER) + '" data-weight-slider="' + k + '"></div>';
+      '<div class="option-row">&lambda; <input type="number" min="' + (-MAX_LAMBDA) + '" max="' + MAX_LAMBDA +
+      '" step="0.05" value="' + t.lambda + '" data-lambda-box="' + k + '">' +
+      ' <input type="range" class="wide-range" min="' + (-MAX_LAMBDA_SLIDER) + '" max="' + MAX_LAMBDA_SLIDER +
+      '" step="0.05" value="' + sliderLambda(t.lambda) + '" data-lambda-slider="' + k + '"></div>';
   });
   byId("tile-rows").innerHTML = html;
 }
 
-// Use a new weight for tile k (from its box or its slider).
-function setWeight(k, weight) {
-  if (!isFinite(weight) || weight < 0) weight = 1;
-  const before = tiles[k].weight;
-  tiles[k].weight = weight;
+// Use a new lambda for tile k (from its box or its slider): a number
+// from -MAX_LAMBDA to MAX_LAMBDA (0 if the box holds no number).
+function setLambda(k, lambda) {
+  if (!isFinite(lambda)) lambda = 0;
+  lambda = Math.min(Math.max(lambda, -MAX_LAMBDA), MAX_LAMBDA);
+  tiles[k].lambda = lambda;
   const row = byId("tile-rows");
-  row.querySelector('[data-weight-box="' + k + '"]').value = weight;
-  row.querySelector('[data-weight-slider="' + k + '"]').value = Math.min(weight, MAX_WEIGHT_SLIDER);
-  if ((before > 0) !== (weight > 0)) restart();   // the tile comes in or goes out
-  else sendWeights();
+  row.querySelector('[data-lambda-box="' + k + '"]').value = lambda;
+  row.querySelector('[data-lambda-slider="' + k + '"]').value = sliderLambda(lambda);
+  sendWeights();
 }
 
+// Where the slider sits for this lambda: at its end if lambda is past it.
+function sliderLambda(lambda) { return Math.min(Math.max(lambda, -MAX_LAMBDA_SLIDER), MAX_LAMBDA_SLIDER); }
+
 function usePreset(name) {
-  tiles = PRESETS[name].map(function (t) { return { w: t[0], h: t[1], weight: 1 }; });
+  tiles = PRESETS[name].map(function (t) { return { w: t[0], h: t[1], lambda: 0 }; });
   byId("preset").value = name;
   showTileRows();
 }
@@ -704,12 +722,12 @@ function tilesEdited() {
 }
 
 byId("tile-rows").addEventListener("input", function (event) {
-  const slider = event.target.dataset.weightSlider;
-  if (slider !== undefined) setWeight(Number(slider), Number(event.target.value));
+  const slider = event.target.dataset.lambdaSlider;
+  if (slider !== undefined) setLambda(Number(slider), Number(event.target.value));
 });
 byId("tile-rows").addEventListener("change", function (event) {
   const box = event.target;
-  if (box.dataset.weightBox !== undefined) { setWeight(Number(box.dataset.weightBox), Number(box.value)); return; }
+  if (box.dataset.lambdaBox !== undefined) { setLambda(Number(box.dataset.lambdaBox), Number(box.value)); return; }
   if (!box.dataset.tile) return;
   let v = Math.round(Number(box.value));
   if (!isFinite(v) || v < 1) v = 1;
@@ -723,7 +741,7 @@ byId("tile-rows").addEventListener("click", function (event) {
   tilesEdited();
 });
 byId("add-tile").addEventListener("click", function () {
-  tiles.push({ w: 2, h: 1, weight: 1 });
+  tiles.push({ w: 2, h: 1, lambda: 0 });
   tilesEdited();
 });
 byId("preset").addEventListener("change", function () {
