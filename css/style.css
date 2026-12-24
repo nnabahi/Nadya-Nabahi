@@ -80,6 +80,16 @@
   display: none !important;
 }
 
+/* LANGUAGES: text written in both languages is marked lang="en" or
+   lang="fr" (see the top of js/site.js). Show only the chosen one: the
+   language menu puts data-lang="fr" on <html> when French is chosen,
+   and with no data-lang at all the page is in English. ("body" in the
+   selectors keeps the <html lang="en"> of the page itself out of it.) */
+html[data-lang="fr"] body [lang="en"],
+html:not([data-lang="fr"]) body [lang="fr"] {
+  display: none !important;
+}
+
 body {
   margin: 0;                              /* browsers add a margin by default; remove it */
   background: var(--color-background);
@@ -109,8 +119,10 @@ a {
          <a href="about.html">About Me</a>
          ...
        </nav>
+       <details class="language-menu"> ... </details>
      </header>
    The link for the page you're on gets class="active" so it stands out.
+   The language menu sits at the right end of the bar (styles below).
    ===================================================================== */
 .topbar {
   background: var(--color-topbar);
@@ -149,6 +161,99 @@ a {
   font-weight: bold;
   border-bottom: 2px solid var(--color-accent);
   border-radius: 0;
+}
+
+/* LANGUAGE MENU (built by js/site.js)
+     <details class="language-menu">
+       <summary> [flag] US  v </summary>      the language showing
+       <div class="language-list">            opens below it:
+         <button> [flag] FRA </button>        the other languages
+       </div>
+     </details>
+   "position: absolute" takes it out of the row of links, so the links
+   stay centered, and pins it to the right end of the bar. */
+.language-menu {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);   /* centers it up and down in the bar */
+}
+
+/* The part you click. */
+.language-menu summary {
+  list-style: none;              /* no built-in triangle ...          */
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--corner-radius);
+}
+
+.language-menu summary::-webkit-details-marker {
+  display: none;                 /* ... in Safari either              */
+}
+
+.language-menu summary:hover {
+  background: var(--color-placeholder);
+}
+
+/* The small "v" arrow after the label, drawn as two borders of a square
+   turned 45 degrees. It flips up while the menu is open. */
+.language-menu summary::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-right: 1.5px solid var(--color-text-muted);
+  border-bottom: 1.5px solid var(--color-text-muted);
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.language-menu[open] summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+/* A flag and its label side by side, e.g. [flag] US. */
+.language-badge,
+.language-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flag {
+  width: 24px;
+  height: 16px;
+  object-fit: cover;             /* trims the US flag to the same shape */
+  border: 1px solid var(--color-border);
+}
+
+/* The box of choices that drops down under the menu. */
+.language-list {
+  position: absolute;
+  right: 0;
+  margin-top: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--corner-radius);
+  padding: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.language-list button {
+  width: 100%;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--corner-radius);
+  background: none;
+  font: inherit;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.language-list button:hover {
+  background: var(--color-placeholder);
+  color: var(--color-text);
 }
 
 
@@ -1526,10 +1631,27 @@ body.embedded .graph-wrap {
    ===================================================================== */
 @media (max-width: 760px) {
 
-  /* Let the top bar links scroll sideways instead of squashing. */
+  /* Let the top bar links scroll sideways instead of squashing, with
+     the language menu after them in the same row (instead of pinned
+     on top of the last link). */
+  .topbar {
+    display: flex;
+    align-items: center;
+  }
+
   .topbar nav {
     justify-content: flex-start;
     overflow-x: auto;
+    flex: 1;                     /* the links take the room that's left */
+    min-width: 0;                /* ... and may scroll inside it        */
+  }
+
+  .language-menu {
+    position: relative;          /* back in the row, at its end */
+    right: auto;
+    top: auto;
+    transform: none;
+    margin-right: 8px;
   }
 
   /* Stack the five boxes in one column, in this order. */

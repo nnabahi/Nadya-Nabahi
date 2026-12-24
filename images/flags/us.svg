@@ -1,0 +1,43 @@
+<!-- The US flag for the language menu, 190 wide by 100 tall (its real
+     shape, 1.9 : 1). 13 stripes, then the blue corner with 50 stars in
+     9 rows that take turns holding 6 and 5 stars. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 100">
+  <defs>
+    <!-- One five-pointed star, centered on (0, 0). -->
+    <polygon id="star" fill="#ffffff"
+      points="0,-3.08 0.692,-0.952 2.929,-0.952 1.119,0.364 1.810,2.492
+              0,1.177 -1.810,2.492 -1.119,0.364 -2.929,-0.952 -0.692,-0.952"/>
+    <!-- A row of 6 stars, and a row of 5 that sits between them. -->
+    <g id="row6">
+      <use href="#star" x="6.33"/>  <use href="#star" x="18.99"/>
+      <use href="#star" x="31.65"/> <use href="#star" x="44.31"/>
+      <use href="#star" x="56.97"/> <use href="#star" x="69.63"/>
+    </g>
+    <g id="row5">
+      <use href="#star" x="12.66"/> <use href="#star" x="25.32"/>
+      <use href="#star" x="37.98"/> <use href="#star" x="50.64"/>
+      <use href="#star" x="63.30"/>
+    </g>
+  </defs>
+
+  <!-- Red background, with the 6 white stripes on top of it. -->
+  <rect width="190" height="100" fill="#b22234"/>
+  <rect y="7.692"  width="190" height="7.692" fill="#ffffff"/>
+  <rect y="23.077" width="190" height="7.692" fill="#ffffff"/>
+  <rect y="38.462" width="190" height="7.692" fill="#ffffff"/>
+  <rect y="53.846" width="190" height="7.692" fill="#ffffff"/>
+  <rect y="69.231" width="190" height="7.692" fill="#ffffff"/>
+  <rect y="84.615" width="190" height="7.692" fill="#ffffff"/>
+
+  <!-- The blue corner, 7 stripes tall, and its 9 rows of stars. -->
+  <rect width="76" height="53.846" fill="#3c3b6e"/>
+  <use href="#row6" y="5.385"/>
+  <use href="#row5" y="10.769"/>
+  <use href="#row6" y="16.154"/>
+  <use href="#row5" y="21.538"/>
+  <use href="#row6" y="26.923"/>
+  <use href="#row5" y="32.308"/>
+  <use href="#row6" y="37.692"/>
+  <use href="#row5" y="43.077"/>
+  <use href="#row6" y="48.462"/>
+</svg>

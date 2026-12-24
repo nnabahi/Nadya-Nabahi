@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- Makes the page fit phone screens instead of showing a zoomed-out desktop view. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Resume &amp; Publications — Nadya Nabahi</title>
+  <title data-fr="CV &amp; publications — Nadya Nabahi">Resume &amp; Publications — Nadya Nabahi</title>
   <!-- All the styling lives in this one file. The styles for this page
        are in section 4 of it, under "Resume & Publications page". -->
   <link rel="stylesheet" href="css/style.css">
@@ -18,6 +18,14 @@
   <script src="js/site.js"></script>
 
   <main class="page resume">
+
+    <!-- TWO LANGUAGES: each piece of text comes twice, marked lang="en"
+         and lang="fr", and the page shows the one picked in the language
+         menu (js/site.js). Text with no mark, like names, paper titles
+         and links, shows in both. When you add a line, add its French
+         twin right under it. (The printed resume is in whichever
+         language is showing.) French puts a space before ! ? : ;
+         written &nbsp; (a space that never breaks onto the next line). -->
 
     <!-- ================================================================
          PUBLICATIONS
@@ -34,11 +42,13 @@
                          An arXiv PDF link is the abs link with "abs"
                          swapped for "pdf". -->
     <section class="no-print">
-      <h1>Publications</h1>
+      <h1 lang="en">Publications</h1>
+      <h1 lang="fr">Publications</h1>
 
       <div class="card">
         <h3>Interface between competing random walks on a cycle</h3>
-        <p class="muted">Shirshendu Chatterjee, Nadya Nabahi, Grigory Terlov · arXiv preprint · 2026</p>
+        <p class="muted" lang="en">Shirshendu Chatterjee, Nadya Nabahi, Grigory Terlov · arXiv preprint · 2026</p>
+        <p class="muted" lang="fr">Shirshendu Chatterjee, Nadya Nabahi, Grigory Terlov · prépublication arXiv · 2026</p>
         <p>
           <a href="https://arxiv.org/abs/2608.21312">arXiv:2608.21312</a> ·
           <a href="https://arxiv.org/pdf/2608.21312">PDF</a>
@@ -47,7 +57,8 @@
 
       <div class="card">
         <h3>Easy estimates of Lyapunov exponents for random products of matrices</h3>
-        <p class="muted">Nadya Nabahi, Vladimir Shpilrain · arXiv preprint · 2025</p>
+        <p class="muted" lang="en">Nadya Nabahi, Vladimir Shpilrain · arXiv preprint · 2025</p>
+        <p class="muted" lang="fr">Nadya Nabahi, Vladimir Shpilrain · prépublication arXiv · 2025</p>
         <p>
           <a href="https://arxiv.org/abs/2509.18944">arXiv:2509.18944</a> ·
           <a href="https://arxiv.org/pdf/2509.18944">PDF</a>
@@ -64,9 +75,11 @@
          bar, this row and the Publications part above, so the saved PDF
          is just the resume, starting with your name. -->
     <div class="resume-title no-print">
-      <h1>Resume</h1>
+      <h1 lang="en">Resume</h1>
+      <h1 lang="fr">CV</h1>
       <!-- onclick="window.print()" is one line of JavaScript: it opens Print. -->
-      <button class="tool-button" onclick="window.print()">Download PDF</button>
+      <button class="tool-button" onclick="window.print()" lang="en">Download PDF</button>
+      <button class="tool-button" onclick="window.print()" lang="fr">Télécharger le PDF</button>
     </div>
 
     <!-- Your name and email: the top of the printed resume.
@@ -91,36 +104,51 @@
 
     <!-- ============ EDUCATION ============ -->
     <div class="card">
-      <h2>Education</h2>
+      <h2 lang="en">Education</h2>
+      <h2 lang="fr">Formation</h2>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>M.S. in Mathematics</h3>
-          <span class="resume-date">August 2025 – Present</span>
+          <h3 lang="en">M.S. in Mathematics</h3>
+          <h3 lang="fr">Master en mathématiques (M.S.)</h3>
+          <span class="resume-date" lang="en">August 2025 – Present</span>
+          <span class="resume-date" lang="fr">Août 2025 – aujourd’hui</span>
         </div>
-        <p class="muted">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="en">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="fr">CUNY City College of New York, New York</p>
         <ul>
-          <li>Selected courses: Stochastic Processes, Measure Theoretic Probability, Complex Analysis, Number Theory</li>
-          <li>Independent study course aimed at completing and polishing recent research</li>
+          <li lang="en">Selected courses: Stochastic Processes, Measure Theoretic Probability, Complex Analysis, Number Theory</li>
+          <li lang="fr">Cours choisis&nbsp;: processus stochastiques, probabilités et théorie de la mesure, analyse complexe, théorie des nombres</li>
+          <li lang="en">Independent study course aimed at completing and polishing recent research</li>
+          <li lang="fr">Cours en études indépendantes pour achever et peaufiner des recherches récentes</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>B.S. in Mathematics</h3>
-          <span class="resume-date">August 2020 – May 2025</span>
+          <h3 lang="en">B.S. in Mathematics</h3>
+          <h3 lang="fr">Licence en mathématiques (B.S.)</h3>
+          <span class="resume-date" lang="en">August 2020 – May 2025</span>
+          <span class="resume-date" lang="fr">Août 2020 – mai 2025</span>
         </div>
-        <p class="muted">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="en">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="fr">CUNY City College of New York, New York</p>
         <ul>
           <li>Magna Cum Laude</li>
-          <li>Received bronze Belden Medal for completing Advanced Calculus sequence with distinction</li>
-          <li>Minor in Environmental Science</li>
-          <li>GPA: 3.73</li>
-          <li>Selected courses: Probability and Measure Theory, Real Analysis, Topology, Algebra</li>
+          <li lang="en">Received bronze Belden Medal for completing Advanced Calculus sequence with distinction</li>
+          <li lang="fr">Médaille Belden de bronze pour avoir terminé avec distinction la série de cours d’analyse avancée (Advanced Calculus)</li>
+          <li lang="en">Minor in Environmental Science</li>
+          <li lang="fr">Mineure en sciences de l’environnement</li>
+          <li lang="en">GPA: 3.73</li>
+          <li lang="fr">Moyenne (GPA)&nbsp;: 3,73 sur 4</li>
+          <li lang="en">Selected courses: Probability and Measure Theory, Real Analysis, Topology, Algebra</li>
+          <li lang="fr">Cours choisis&nbsp;: probabilités et théorie de la mesure, analyse réelle, topologie, algèbre</li>
         </ul>
-        <p class="muted">CUNY Hunter College, New York City</p>
+        <p class="muted" lang="en">CUNY Hunter College, New York City</p>
+        <p class="muted" lang="fr">CUNY Hunter College, New York</p>
         <ul>
-          <li>Undeclared major, transferred to City College January 2023</li>
+          <li lang="en">Undeclared major, transferred to City College January 2023</li>
+          <li lang="fr">Sans spécialité déclarée, transfert au City College en janvier 2023</li>
         </ul>
       </div>
 
@@ -130,7 +158,8 @@
          Kept short here, for the printed resume; the full list with PDF
          links is at the top of this page. -->
     <div class="card">
-      <h2>Publications</h2>
+      <h2 lang="en">Publications</h2>
+      <h2 lang="fr">Publications</h2>
       <ul>
         <li>
           S. Chatterjee, N. Nabahi, G. Terlov (2026).
@@ -147,85 +176,125 @@
 
     <!-- ============ EXPERIENCE ============ -->
     <div class="card">
-      <h2>Experience</h2>
+      <h2 lang="en">Experience</h2>
+      <h2 lang="fr">Expérience</h2>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Adjunct Lecturer</h3>
-          <span class="resume-date">August 2025 – present</span>
+          <h3 lang="en">Adjunct Lecturer</h3>
+          <h3 lang="fr">Chargée de cours (Adjunct Lecturer)</h3>
+          <span class="resume-date" lang="en">August 2025 – present</span>
+          <span class="resume-date" lang="fr">Août 2025 – aujourd’hui</span>
         </div>
-        <p class="muted">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="en">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="fr">CUNY City College of New York, New York</p>
         <ul>
-          <li>Teach undergraduate courses, including College Algebra and Trigonometry and Mathematics in the Contemporary World</li>
-          <li>Develop lesson and homework plans, write and grade exams, and hold weekly office hours</li>
+          <li lang="en">Teach undergraduate courses, including College Algebra and Trigonometry and Mathematics in the Contemporary World</li>
+          <li lang="fr">Enseignement de cours de premier cycle, dont College Algebra and Trigonometry et Mathematics in the Contemporary World</li>
+          <li lang="en">Develop lesson and homework plans, write and grade exams, and hold weekly office hours</li>
+          <li lang="fr">Préparation des cours et des devoirs, rédaction et correction des examens, permanences chaque semaine</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Summer Rich Intern</h3>
-          <span class="resume-date">Summer 2025, Summer 2026</span>
+          <h3 lang="en">Summer Rich Intern</h3>
+          <h3 lang="fr">Stagiaire d’été du programme Rich (Summer Rich Intern)</h3>
+          <span class="resume-date" lang="en">Summer 2025, Summer 2026</span>
+          <span class="resume-date" lang="fr">Été 2025, été 2026</span>
         </div>
-        <p class="muted">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="en">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="fr">CUNY City College of New York, New York</p>
         <ul>
-          <li>Conducted mathematical research in stochastic processes leading to 2 papers (see Publications)</li>
-          <li>Used a combination of computational and analytical techniques to gain a holistic understanding</li>
+          <li lang="en">Conducted mathematical research in stochastic processes leading to 2 papers (see Publications)</li>
+          <li lang="fr">Recherche mathématique sur les processus stochastiques, qui a abouti à 2 articles (voir Publications)</li>
+          <li lang="en">Used a combination of computational and analytical techniques to gain a holistic understanding</li>
+          <li lang="fr">Méthodes numériques et analytiques combinées pour une compréhension d’ensemble</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Research Assistant</h3>
-          <span class="resume-date">August 2025 – July 2026</span>
+          <h3 lang="en">Research Assistant</h3>
+          <h3 lang="fr">Assistante de recherche</h3>
+          <span class="resume-date" lang="en">August 2025 – July 2026</span>
+          <span class="resume-date" lang="fr">Août 2025 – juillet 2026</span>
         </div>
-        <p class="muted">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="en">CUNY City College of New York, New York City</p>
+        <p class="muted" lang="fr">CUNY City College of New York, New York</p>
         <ul>
-          <li>Collaborated with a geology professor to develop code and mathematical models to support research</li>
-          <li>Applied topological data analysis techniques, including persistent homology and graph-based representations, to explore statistical properties of grain samples.</li>
+          <li lang="en">Collaborated with a geology professor to develop code and mathematical models to support research</li>
+          <li lang="fr">Collaboration avec un professeur de géologie pour développer du code et des modèles mathématiques au service de ses recherches</li>
+          <li lang="en">Applied topological data analysis techniques, including persistent homology and graph-based representations, to explore statistical properties of grain samples.</li>
+          <li lang="fr">Application de techniques d’analyse topologique des données, dont l’homologie persistante et des représentations par graphes, pour étudier les propriétés statistiques d’échantillons de grains.</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Intern, Manhattan District Attorney's Office</h3>
-          <span class="resume-date">June 2024 – August 2024</span>
+          <h3 lang="en">Intern, Manhattan District Attorney's Office</h3>
+          <h3 lang="fr">Stagiaire, bureau du procureur de Manhattan (Manhattan District Attorney’s Office)</h3>
+          <span class="resume-date" lang="en">June 2024 – August 2024</span>
+          <span class="resume-date" lang="fr">Juin 2024 – août 2024</span>
         </div>
-        <p class="muted">New York City</p>
+        <p class="muted" lang="en">New York City</p>
+        <p class="muted" lang="fr">New York</p>
         <ul>
-          <li>Conducted legal research for an Assistant District Attorney on a 30.30 motion</li>
-          <li>Organized and cataloged digital evidence from defendants' cellphones across several cases</li>
-          <li>Reviewed police bodycam footage for evidence relevant to cases</li>
+          <li lang="en">Conducted legal research for an Assistant District Attorney on a 30.30 motion</li>
+          <li lang="fr">Recherches juridiques pour un substitut du procureur sur une requête 30.30</li>
+          <li lang="en">Organized and cataloged digital evidence from defendants' cellphones across several cases</li>
+          <li lang="fr">Tri et catalogage de preuves numériques tirées des téléphones des prévenus, dans plusieurs affaires</li>
+          <li lang="en">Reviewed police bodycam footage for evidence relevant to cases</li>
+          <li lang="fr">Visionnage d’images de caméras-piétons de la police à la recherche d’éléments utiles aux affaires</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Zero Waste Island Intern, Earth Matter</h3>
-          <span class="resume-date">May 2023 – September 2023</span>
+          <h3 lang="en">Zero Waste Island Intern, Earth Matter</h3>
+          <h3 lang="fr">Stagiaire Zero Waste Island, Earth Matter</h3>
+          <span class="resume-date" lang="en">May 2023 – September 2023</span>
+          <span class="resume-date" lang="fr">Mai 2023 – septembre 2023</span>
         </div>
-        <p class="muted">Governors Island, New York City</p>
+        <p class="muted" lang="en">Governors Island, New York City</p>
+        <p class="muted" lang="fr">Governors Island, New York</p>
         <ul>
-          <li>Processed all organic matter generated on the Island and ran experiments to refine the composting process</li>
-          <li>Audited waste streams and worked with third parties to keep Island activity zero waste</li>
-          <li>Facilitated community outreach and educational events for children during open farm days</li>
+          <li lang="en">Processed all organic matter generated on the Island and ran experiments to refine the composting process</li>
+          <li lang="fr">Traitement de toute la matière organique produite sur l’île, et expériences pour améliorer le compostage</li>
+          <li lang="en">Audited waste streams and worked with third parties to keep Island activity zero waste</li>
+          <li lang="fr">Audit des flux de déchets et travail avec des partenaires extérieurs pour que l’activité de l’île reste zéro déchet</li>
+          <li lang="en">Facilitated community outreach and educational events for children during open farm days</li>
+          <li lang="fr">Animation d’actions auprès du public et d’ateliers éducatifs pour enfants lors des journées portes ouvertes de la ferme</li>
         </ul>
       </div>
 
       <div class="resume-entry">
         <div class="resume-entry-head">
-          <h3>Early Teaching Experience</h3>
+          <h3 lang="en">Early Teaching Experience</h3>
+          <h3 lang="fr">Premières expériences d’enseignement</h3>
         </div>
         <ul>
-          <li>
+          <li lang="en">
             <strong>INSAN Refugee Assistance Program</strong>, Lebanon
             <span class="muted">(June 2019 – August 2019)</span>:
             taught music classes, aided in English classes, and supported staff in daily activities
           </li>
-          <li>
+          <li lang="fr">
+            <strong>INSAN Refugee Assistance Program</strong>, Liban
+            <span class="muted">(juin 2019 – août 2019)</span>&nbsp;:
+            cours de musique, aide aux cours d’anglais et soutien à l’équipe dans les activités quotidiennes
+          </li>
+          <li lang="en">
             <strong>Reel Works</strong>, New York City
             <span class="muted">(October 2017 – August 2018)</span>:
             teaching assistant for the teen film program, including storyboarding,
             camera work, and video and music editing
+          </li>
+          <li lang="fr">
+            <strong>Reel Works</strong>, New York
+            <span class="muted">(octobre 2017 – août 2018)</span>&nbsp;:
+            assistante pédagogique du programme de cinéma pour adolescents&nbsp;: storyboard,
+            prise de vue, montage vidéo et musical
           </li>
         </ul>
       </div>
@@ -235,23 +304,35 @@
          A two-column list: the label on the left (<dt>), the details on
          the right (<dd>). On phones it stacks into one column. -->
     <div class="card">
-      <h2>Skills</h2>
+      <h2 lang="en">Skills</h2>
+      <h2 lang="fr">Compétences</h2>
       <dl class="resume-skills">
-        <dt>Programming and software</dt>
+        <dt lang="en">Programming and software</dt>
+        <dt lang="fr">Programmation et logiciels</dt>
         <dd>LaTeX, Python, JavaScript, HTML, Microsoft Word, Excel, PowerPoint, Blender, Inventor, Final Cut Pro</dd>
 
-        <dt>Projects</dt>
-        <dd>Designed a personal academic portfolio website, including implementations of many different stochastic models, (nnabahi.github.io/Nadya-Nabahi)</dd>
+        <dt lang="en">Projects</dt>
+        <dt lang="fr">Projets</dt>
+        <dd lang="en">Designed a personal academic portfolio website, including implementations of many different stochastic models, (nnabahi.github.io/Nadya-Nabahi)</dd>
+        <dd lang="fr">Conception d’un site personnel de portfolio académique, avec des implémentations de nombreux modèles stochastiques différents (nnabahi.github.io/Nadya-Nabahi)</dd>
 
-        <dt>Music</dt>
-        <dd>
+        <dt lang="en">Music</dt>
+        <dt lang="fr">Musique</dt>
+        <dd lang="en">
           Proficient in nay, violin, oud, and tenor saxophone, with additional experience in trombone, trumpet, flute, and alto saxophone.
           <br>
           Performed in a variety of ensembles and public settings.
         </dd>
+        <dd lang="fr">
+          Maîtrise du nay, du violon, du oud et du saxophone ténor, avec de l’expérience en plus au trombone, à la trompette, à la flûte et au saxophone alto.
+          <br>
+          Concerts au sein d’ensembles variés et dans des cadres publics divers.
+        </dd>
 
-        <dt>Languages</dt>
-        <dd>Fluent in English, French, and Arabic</dd>
+        <dt lang="en">Languages</dt>
+        <dt lang="fr">Langues</dt>
+        <dd lang="en">Fluent in English, French, and Arabic</dd>
+        <dd lang="fr">Anglais, français et arabe courants</dd>
       </dl>
     </div>
 
