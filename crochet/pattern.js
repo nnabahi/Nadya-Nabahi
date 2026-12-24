@@ -45,15 +45,15 @@
                 inside the box)
      "cover"    every tile that overlaps the box at all (the edge is
                 jagged, outside the box, and the box is covered)
-   With "turn", the tiling is turned a quarter turn first (clockwise),
-   so what was up points right.
+   "angle" turns the tiling first, by that many degrees counterclockwise
+   (0 = as in the sims, 45 = an eighth of a turn, and so on).
    ===================================================================== */
 
 // The tiles of the piece: [{ sides, corners, middle }].
-function pieceTiles(block, box, keep, turn) {
-  const move = turn ? turnPoint : function (p) { return p; };
+function pieceTiles(block, box, keep, angle) {
+  const move = turner(angle);
   const tiles = [];
-  for (const [I, J] of blocksNear(block, box, turn)) {
+  for (const [I, J] of blocksNear(block, box, angle)) {
     const shift = [I * block.a[0], J * block.b[1]];
     for (const cell of block.cells) {
       const corners = cell.corners.map(function (c) { return move(plusPoint(c, shift)); });
@@ -65,11 +65,11 @@ function pieceTiles(block, box, keep, turn) {
 }
 
 // Every block (I, J) that could hold a tile of the box: the box is
-// turned back (if the tiling was turned), and the blocks under it,
+// turned back (by -angle), and the blocks under it,
 // with two more all around (a tile can stick out of its block).
-function blocksNear(block, box, turn) {
+function blocksNear(block, box, angle) {
   const boxCorners = [[box.left, box.bottom], [box.right, box.bottom], [box.left, box.top], [box.right, box.top]]
-    .map(turn ? unturnPoint : function (p) { return p; });
+    .map(turner(-angle));
   const xs = boxCorners.map(function (p) { return p[0]; }), ys = boxCorners.map(function (p) { return p[1]; });
   const A = block.a[0], B = block.b[1];
   const out = [];
@@ -464,9 +464,12 @@ function edgeBetween(net, v, w) {
 
 function plusPoint(p, q) { return [p[0] + q[0], p[1] + q[1]]; }
 
-// A quarter turn clockwise, and back.
-function turnPoint(p) { return [p[1], -p[0]]; }
-function unturnPoint(p) { return [-p[1], p[0]]; }
+// A function that turns a point around (0, 0) by "angle" degrees,
+// counterclockwise.
+function turner(angle) {
+  const c = Math.cos(angle * Math.PI / 180), s = Math.sin(angle * Math.PI / 180);
+  return function (p) { return [c * p[0] - s * p[1], s * p[0] + c * p[1]]; };
+}
 
 // Are all the corners in the box?
 function insideBox(corners, box) {

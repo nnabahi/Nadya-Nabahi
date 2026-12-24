@@ -47,7 +47,7 @@ function readOptions() {
   return {
     tiling: TILINGS[Number(byId("lattice").value)],
     corners: checked("cells-are") === "corners",
-    turn: byId("turn").checked,
+    angle: readNumber("angle", -360, 360, 0),
     width: readNumber("piece-width", 1, 80, START.width),
     height: readNumber("piece-height", 1, 80, START.height),
     keep: checked("keep"),
@@ -71,12 +71,12 @@ function update() {
   const options = readOptions();
   const block = tilingBlock(options.tiling.code, options.corners);
   const w = options.width / options.scale, h = options.height / options.scale;
-  const tiles = pieceTiles(block, { left: 0, bottom: 0, right: w, top: h }, options.keep, options.turn);
+  const tiles = pieceTiles(block, { left: 0, bottom: 0, right: w, top: h }, options.keep, options.angle);
   if (tiles.length === 0) {
     showProblem("No whole hole fits in the piece. Make the piece bigger, or the tiles smaller.");
     return;
   }
-  const bigger = pieceTiles(block, { left: -MARGIN, bottom: -MARGIN, right: w + MARGIN, top: h }, "cover", options.turn);
+  const bigger = pieceTiles(block, { left: -MARGIN, bottom: -MARGIN, right: w + MARGIN, top: h }, "cover", options.angle);
   const net = netOf(tiles);
   const work = workNet(net, bigger);
   const chainsOf = function (e) { return chainCount(net.edges[e].length, options); };
@@ -218,7 +218,7 @@ function writeSummary(net, work, chainsOf, options) {
   }, 0);
   const lines = [
     options.tiling.name + (options.corners ? ", holes the shapes around the corners" : "") +
-      (options.turn ? ", turned a quarter turn" : "") + ".",
+      (options.angle !== 0 ? ", turned " + options.angle + "°" : "") + ".",
     "Piece: " + options.width + " in wide by " + options.height + " in tall; " +
       holes + "; " + work.rows.length + " rows.",
     "Each side of a hole is " + (sideChains.length === 1 ? sideChains[0] + " chains" : sideChains.join(", ") + " chains (it depends on the side)") +
