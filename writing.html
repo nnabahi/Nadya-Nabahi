@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- Makes the page fit phone screens instead of showing a zoomed-out desktop view. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Writing — Nadya Nabahi</title>
+  <title data-fr="Écrits — Nadya Nabahi">Writing — Nadya Nabahi</title>
   <!-- All the styling lives in this one file. The post cards are in
        section 4 of it, under "Writing page". -->
   <link rel="stylesheet" href="css/style.css">
@@ -20,7 +20,8 @@
   <script src="js/site.js"></script>
 
   <main class="page writing">
-    <h1>Writing</h1>
+    <h1 lang="en">Writing</h1>
+    <h1 lang="fr">Écrits</h1>
 
     <!-- HOW TO ADD A POST
          Copy a whole <details class="card post" id="example-post"> ... </details> block
@@ -50,17 +51,29 @@
            \$5                    a plain dollar sign, not math
          The text is wrapped in <script type="text/markdown"> so the
          browser leaves it exactly as typed (so "<" in math is safe).
-         Indenting the whole text is fine; the page removes it. -->
+         Indenting the whole text is fine; the page removes it.
+
+         A FRENCH VERSION (optional)
+         A post with no French shows the same in both languages. To give
+         it a French version, write each piece twice, marked lang="en"
+         and lang="fr", like the example post below does:
+           <h2 lang="en">...</h2>          <h2 lang="fr">...</h2>
+           <p class="post-line" lang="en"> <p class="post-line" lang="fr">
+           <script type="text/markdown" lang="en">   (the English text)
+           <script type="text/markdown" lang="fr">   (the French text)
+         The page shows the one picked in the language menu. -->
 
     <details class="card post" id="example-post">
       <summary>
         <div>
-          <h2>Example post</h2>
-          <p class="post-line">A placeholder showing what a post can do. Rewrite or delete it.</p>
+          <h2 lang="en">Example post</h2>
+          <h2 lang="fr">Exemple de billet</h2>
+          <p class="post-line" lang="en">A placeholder showing what a post can do. Rewrite or delete it.</p>
+          <p class="post-line" lang="fr">Un billet provisoire qui montre ce qu’un billet peut faire. À réécrire ou à supprimer.</p>
         </div>
         <span class="post-date">2026-10-15</span>
       </summary>
-      <script type="text/markdown">
+      <script type="text/markdown" lang="en">
         This is an example post. Delete this whole block once you have a real one.
 
         ## A heading
@@ -72,6 +85,21 @@
         - Another one, with math: $p < 1/2$
 
         A formula on its own line:
+
+        $$\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$$
+      </script>
+      <script type="text/markdown" lang="fr">
+        Ceci est un exemple de billet. Supprimez tout ce bloc dès que vous en avez un vrai.
+
+        ## Un titre
+
+        Les paragraphes sont séparés par une ligne vide. Les mots peuvent être *penchés* ou **gras**,
+        et les [liens](toysnsims.html) marchent aussi.
+
+        - Un élément de liste
+        - Un autre, avec des maths&nbsp;: $p < 1/2$
+
+        Une formule sur sa propre ligne&nbsp;:
 
         $$\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$$
       </script>

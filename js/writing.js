@@ -50,9 +50,13 @@ function sortPostsNewestFirst() {
 }
 
 // Replaces one <script type="text/markdown"> block with the formatted post.
+// A post written in two languages has one block per language, marked
+// lang="en" or lang="fr"; the formatted text keeps that mark, so the
+// language menu shows just one of them (see js/site.js).
 function renderPost(script) {
   const body = document.createElement("div");
   body.className = "post-body";
+  if (script.lang) body.lang = script.lang;
   body.innerHTML = markdownToHtml(removeIndent(script.textContent));
   script.replaceWith(body);
 }
@@ -127,7 +131,7 @@ function giscusLoader(term) {
     "emit-metadata": "0",
     "input-position": "bottom",
     "theme": "light",
-    "lang": "en",
+    "lang": currentLanguage(),           // giscus's own buttons in the language showing (from js/site.js)
   };
   for (const [name, value] of Object.entries(settings)) script.setAttribute("data-" + name, value);
   return script;

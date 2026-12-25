@@ -1,0 +1,7 @@
+<!-- The French flag for the language menu: three equal vertical bands,
+     blue, white and red, 3 wide by 2 tall. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2">
+  <rect x="0" width="1" height="2" fill="#002654"/>
+  <rect x="1" width="1" height="2" fill="#ffffff"/>
+  <rect x="2" width="1" height="2" fill="#ce1126"/>
+</svg>

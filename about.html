@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- Makes the page fit phone screens instead of showing a zoomed-out desktop view. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>About Me — Nadya Nabahi</title>
+  <title data-fr="À propos — Nadya Nabahi">About Me — Nadya Nabahi</title>
   <!-- All the styling lives in this one file. -->
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -17,25 +17,52 @@
   <script src="js/site.js"></script>
 
   <main class="page">
-    <h1>About Me</h1>
+    <!-- Every piece of text comes twice, lang="en" and lang="fr"; the
+         page shows the one picked in the language menu (js/site.js).
+         French puts a space before ! ? : ; and inside « », written
+         &nbsp; (a space that never breaks onto the next line). -->
+    <h1 lang="en">About Me</h1>
+    <h1 lang="fr">À propos</h1>
 
     <div class="card">
-      <p>Hi everyone!</p>
-      <p class="muted">
+      <p lang="en">Hi everyone!</p>
+      <p lang="fr">Bonjour à tous&nbsp;!</p>
+
+      <p class="muted" lang="en">
         Welcome to my website! Here you’ll find 2 distinct but related things. First, a big picture overview of myself, as well as the research I’ve engaged in, i.e. a resume, a list of publications, as well as this “About me” page. Second, you will also find the Toys n’ Sims section, a collection of some of the things I find beautiful. Math models which come from, or are tangentially related to, probability theory, all animated and interactive.
       </p>
-      <p class="muted">
+      <p class="muted" lang="fr">
+        Bienvenue sur mon site&nbsp;! Vous y trouverez 2 choses distinctes mais liées. D’abord, un aperçu général de qui je suis et des recherches que j’ai menées, c’est-à-dire un CV, une liste de publications, ainsi que cette page «&nbsp;À propos&nbsp;». Ensuite, vous trouverez aussi la section Jouets &amp; simulations, une collection de certaines des choses que je trouve belles. Des modèles mathématiques qui viennent de la théorie des probabilités, ou qui y touchent de près ou de loin, tous animés et interactifs.
+      </p>
+
+      <p class="muted" lang="en">
         My whole life I’ve been drawing on graphs, and in an effort to save the trees, I’ve implemented an online alternative. The graph drawing tool can be used for fun (it has colors), but it can also be used to create custom domains to run the simulation on. Analyzing these models on regular, rectangular grids is hard enough, but simulating each one is (essentially!) equally difficult no matter which domain it’s being run on, so draw your own and see how it affects the behavior! As for the simulations themselves, each includes a description of what its purpose in life is, how to use it, and a list of sources if you want to start delving deeper.
       </p>
-      <p class="muted">
+      <p class="muted" lang="fr">
+        Toute ma vie, j’ai dessiné sur des graphes, et pour sauver les arbres, j’en ai fait une version en ligne. L’outil de dessin de graphes peut servir à s’amuser (il y a des couleurs), mais aussi à créer des domaines sur mesure sur lesquels lancer la simulation. Analyser ces modèles sur des grilles rectangulaires régulières est déjà assez difficile, mais simuler chacun d’eux est (essentiellement&nbsp;!) tout aussi difficile quel que soit le domaine sur lequel on le lance, alors dessinez le vôtre et voyez comment cela change son comportement&nbsp;! Quant aux simulations elles-mêmes, chacune comprend une description de sa raison d’être, de la façon de s’en servir, et une liste de sources si vous voulez commencer à creuser plus loin.
+      </p>
+
+      <p class="muted" lang="en">
         Did you click on here to know about me? Hi, my name is Nadya, I am 23, a math and music nerd, currently living in New York City. For me, dialogue and stories have always been the most important parts of life, if through independent self-expression or community. However, life is a jumbled, interconnected mess, so telling more stories in any capacity naturally invites complexity into the conversation. In this vein, as I trudge along, some of the stories I’ve enjoyed have gotten progressively more abstract, in some cases lending themselves less well to pure written word and more to engaging directly with, say, large encompassing structures and rules. Other stories would engage with, say, the inseparable relationship between experience, emotions, and time, but that’s best left for a music section of this website.
       </p>
-      <p class="muted">
+      <p class="muted" lang="fr">
+        Vous avez cliqué ici pour en savoir plus sur moi&nbsp;? Bonjour, je m’appelle Nadya, j’ai 23 ans, je suis une geek des maths et de la musique, et je vis en ce moment à New York. Pour moi, le dialogue et les histoires ont toujours été les choses les plus importantes de la vie, que ce soit par l’expression de soi ou par la communauté. Mais la vie est un fouillis emmêlé où tout est lié, alors raconter plus d’histoires, sous quelque forme que ce soit, invite naturellement la complexité dans la conversation. Dans cette veine, à mesure que j’avance tant bien que mal, certaines des histoires que j’ai aimées sont devenues de plus en plus abstraites, se prêtant parfois moins bien au simple mot écrit et davantage à un échange direct avec, disons, de grandes structures et de grandes règles qui englobent tout. D’autres histoires toucheraient, disons, au lien inséparable entre l’expérience, les émotions et le temps, mais mieux vaut garder cela pour une section musique de ce site.
+      </p>
+
+      <p class="muted" lang="en">
         For now I won’t spiel too much more about it and leave it here, all mathematicians are obsessed with structure, and the simple fact that structure can arise from randomness has fascinated me for as long as I can remember.
       </p>
-      <p class="muted">
+      <p class="muted" lang="fr">
+        Pour l’instant, je ne vais pas en dire beaucoup plus et je m’arrête là&nbsp;: tous les mathématiciens sont obsédés par la structure, et le simple fait que de la structure puisse naître du hasard me fascine depuis aussi loin que je me souvienne.
+      </p>
+
+      <p class="muted" lang="en">
         Welcome to my little garden, and enjoy your stay,
       </p>
+      <p class="muted" lang="fr">
+        Bienvenue dans mon petit jardin, et bon séjour,
+      </p>
+
       <p class="muted">
         Nadya Nabahi
       </p>

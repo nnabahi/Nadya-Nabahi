@@ -12,8 +12,13 @@
      3. Genre buttons: make one button per genre written on the
         sporadic models' cards, and hide the cards that don't match.
 
-   You never need to edit this file to add a sim, a family or a genre.
-   Just add the card, family block or genre <li> in toysnsims.html.
+   You never need to edit this file to add a sim or a family: just add
+   the card or family block in toysnsims.html. A new genre needs one
+   line here, its French name in GENRE_FRENCH below (until then it shows
+   in English on the French page).
+
+   In French, the names are sorted A to Z by their French names, and
+   sorted again whenever the language menu switches (see js/site.js).
 
    If this script is ever missing or broken, the page still works:
    the family bars still open, and every card stays visible.
@@ -27,9 +32,26 @@
    ===================================================================== */
 
 
-// The name of a card or a family: its first <h3>.
+// The French name of each genre written on the cards. The cards say the
+// genre in English (<li>Coloring</li>); this script shows the French.
+const GENRE_FRENCH = {
+  "Automata": "Automates",
+  "Coloring": "Coloriage",
+  "Graph": "Graphe",
+  "Growth": "Croissance",
+  "Random walk": "Marche aléatoire",
+};
+
+// A genre's name in both languages, marked for the language menu.
+function genreLabel(genre) {
+  return bothLanguages(genre, GENRE_FRENCH[genre] || genre);
+}
+
+// The name of a card or a family, in the language showing: its <h3>
+// marked with that language (lang="fr"), or else its first <h3>.
 function nameOf(item) {
-  return item.querySelector("h3").textContent;
+  const name = item.querySelector('h3[lang="' + currentLanguage() + '"]') || item.querySelector("h3");
+  return name.textContent;
 }
 
 // Put the items of a grid in order: pinned items (class="pinned") first,
@@ -68,9 +90,22 @@ function setUpFamilies() {
    --------------------------------------------------------------------- */
 
 // Read the genre names off one card, e.g. ["Coloring", "Random walk"].
-// (trim() drops stray spaces.)
+// (trim() drops stray spaces.) The English name is kept on each label as
+// data-genre (by translateGenreLabels below), since the label itself
+// ends up holding both languages.
 function genresOf(card) {
-  return Array.from(card.querySelectorAll(".tags li"), function (item) { return item.textContent.trim(); });
+  return Array.from(card.querySelectorAll(".tags li"), function (item) {
+    return item.dataset.genre || item.textContent.trim();
+  });
+}
+
+// Turn each card's genre labels into both languages, remembering the
+// English name first.
+function translateGenreLabels() {
+  for (const item of document.querySelectorAll(".tags li")) {
+    item.dataset.genre = item.textContent.trim();
+    item.innerHTML = genreLabel(item.dataset.genre);
+  }
 }
 
 // Count how many cards have each genre,
@@ -97,12 +132,12 @@ function applyFilter(filterBar, cards, chosen) {
   }
 }
 
-// Make one button. "label" is the text shown; "genre" is what it filters
-// by (null for "All"), remembered on the button.
+// Make one button. "label" is the text shown (HTML, both languages);
+// "genre" is what it filters by (null for "All"), remembered on the button.
 function makeFilterButton(filterBar, cards, label, genre) {
   const button = document.createElement("button");
   button.className = "filter-button";
-  button.textContent = label;
+  button.innerHTML = label;
   button.dataset.genre = genre || "";
   button.addEventListener("click", function () { applyFilter(filterBar, cards, genre); });
   filterBar.appendChild(button);
@@ -113,9 +148,9 @@ function setUpGenreButtons() {
   const filterBar = document.getElementById("genre-filters");
   const cards = Array.from(document.querySelectorAll("#sporadic .card"));
   const counts = countGenres(cards);
-  makeFilterButton(filterBar, cards, "All (" + cards.length + ")", null);
+  makeFilterButton(filterBar, cards, bothLanguages("All", "Tout") + " (" + cards.length + ")", null);
   for (const genre of Object.keys(counts).sort()) {
-    makeFilterButton(filterBar, cards, genre + " (" + counts[genre] + ")", genre);
+    makeFilterButton(filterBar, cards, genreLabel(genre) + " (" + counts[genre] + ")", genre);
   }
   applyFilter(filterBar, cards, null);   // everything showing to start
 }
@@ -124,6 +159,15 @@ function setUpGenreButtons() {
 /* ---------------------------------------------------------------------
    Run the three steps.
    --------------------------------------------------------------------- */
-for (const grid of document.querySelectorAll(".family-list, .card-grid")) sortGrid(grid);
+function sortEverything() {
+  for (const grid of document.querySelectorAll(".family-list, .card-grid")) sortGrid(grid);
+}
+
+sortEverything();
 setUpFamilies();
+translateGenreLabels();
 setUpGenreButtons();
+
+// Sort again, by the names in the new language, when the language
+// menu switches.
+document.addEventListener("sitelanguagechange", sortEverything);
