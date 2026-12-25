@@ -4,7 +4,9 @@
    ---------------------------------------------------------------------
    The math (the tiles, the net, the order to work it in) is in
    pattern.js. This file reads the options, draws the chart, and writes
-   the instructions. Any change to an option redoes all of it.
+   the instructions. Any change to an option redoes all of it, and so
+   does switching the language menu (js/site.js): the instructions are
+   written in the language showing, with say(english, french) below.
 
    Contents:
      1. Settings and starting values
@@ -36,6 +38,22 @@ const HOLE_COLORS = ["#e8edf2", "#f6eedf"];   // the holes of odd rows, of even 
 const POINT_COLOR = "#22252b";
 const CHART_MARGIN = 12;          // room around the chart, in screen pixels
 const SMALLEST_NUMBERED = 28;     // write numbers only if a side is at least this many pixels
+
+
+// The text for the language showing: say("Row", "Rang") is "Row" in
+// English and "Rang" in French (currentLanguage is in js/site.js).
+function say(english, french) {
+  return currentLanguage() === "fr" ? french : english;
+}
+
+// A number as written in the language showing: 1.5 in English, 1,5 in French.
+function sayNumber(x) {
+  return say(String(x), String(x).replace(".", ","));
+}
+
+// French puts a space that never breaks before ";" and ":".
+function semicolon() { return say("; ", "&nbsp;; "); }
+function colon() { return say(":", "&nbsp;:"); }
 
 
 /* =====================================================================
@@ -73,7 +91,8 @@ function update() {
   const w = options.width / options.scale, h = options.height / options.scale;
   const tiles = pieceTiles(block, { left: 0, bottom: 0, right: w, top: h }, options.keep, options.angle);
   if (tiles.length === 0) {
-    showProblem("No whole hole fits in the piece. Make the piece bigger, or the tiles smaller.");
+    showProblem(say("No whole hole fits in the piece. Make the piece bigger, or the tiles smaller.",
+                    "Aucun trou entier ne tient dans la pièce. Agrandissez la pièce, ou réduisez les tuiles."));
     return;
   }
   const bigger = pieceTiles(block, { left: -MARGIN, bottom: -MARGIN, right: w + MARGIN, top: h }, "cover", options.angle);
@@ -126,8 +145,11 @@ function drawChart(net, work, box, options) {
   drawChains(pen, net, work, at, unit);
   drawPoints(pen, net, work, at, unit, numbered);
   if (options.numbers && !numbered) {
-    byId("pattern-message").textContent = "The tiles are too small on screen to number. " +
-      "Try a smaller piece to see the numbers (the rows are the same, bottom part first).";
+    byId("pattern-message").textContent = say(
+      "The tiles are too small on screen to number. " +
+      "Try a smaller piece to see the numbers (the rows are the same, bottom part first).",
+      "Les tuiles sont trop petites à l’écran pour être numérotées. " +
+      "Essayez une pièce plus petite pour voir les numéros (les rangs sont les mêmes, en commençant par le bas).");
   }
 }
 
@@ -198,12 +220,16 @@ function writeAt(pen, text, [x, y], color, size) {
    5. THE WRITTEN INSTRUCTIONS
    ---------------------------------------------------------------------
    The summary, the foundation, then one paragraph per row. Each step
-   of a row (pattern.js, section 4) becomes a few words:
-     chain to a new point     "ch 6, mark p17"
-     chain to a made point    "ch 6, sl st in p12"
-     slip stitch along        "sl st along 6 ch to p5"
+   of a row (pattern.js, section 4) becomes a few words, in US terms
+   (ch = chain, sl st = slip stitch) or French terms (ml = maille en
+   l'air, mc = maille coulée):
+     chain to a new point     "ch 6, mark p17"           "6 ml, marquer p17"
+     chain to a made point    "ch 6, sl st in p12"       "6 ml, 1 mc dans p12"
+     slip stitch along        "sl st along 6 ch to p5"   "mc le long de 6 ml jusqu'à p5"
      fasten off and join      "fasten off; join yarn in p20"
+                              "arrêter le fil ; rattacher le fil dans p20"
      start new yarn           "fasten off; with new yarn, make a slip knot: p31"
+                              "arrêter le fil ; avec un nouveau fil, faire un nœud coulant : p31"
    ===================================================================== */
 
 // The list at the top: what it is, how big, how many holes and rows.
@@ -213,59 +239,88 @@ function writeSummary(net, work, chainsOf, options) {
   const holes = Array.from(counts.entries()).sort(function (x, y) { return x[0] - y[0]; })
     .map(function ([sides, count]) { return count + " " + holeName(sides, count); }).join(", ");
   const sideChains = Array.from(new Set(net.edges.map(function (edge, e) { return chainsOf(e); }))).sort(function (x, y) { return x - y; });
+  const chainsText = sideChains.length === 1
+    ? sideChains[0] + say(" chains", " ml")
+    : sideChains.join(", ") + say(" chains (it depends on the side)", " ml (selon le côté)");
   const restarts = work.rows.reduce(function (sum, row) {
     return sum + row.steps.filter(function (s) { return s.kind === "join" || s.kind === "start"; }).length;
   }, 0);
   const lines = [
-    options.tiling.name + (options.corners ? ", holes the shapes around the corners" : "") +
-      (options.angle !== 0 ? ", turned " + options.angle + "°" : "") + ".",
-    "Piece: " + options.width + " in wide by " + options.height + " in tall; " +
-      holes + "; " + work.rows.length + " rows.",
-    "Each side of a hole is " + (sideChains.length === 1 ? sideChains[0] + " chains" : sideChains.join(", ") + " chains (it depends on the side)") +
-      " (one side of a tile is " + options.scale + " in, at " + options.chains + " chains per " + options.inches + " in).",
-    "Fasten off and join again " + restarts + " times in all (where the next hole is too far to slip stitch to).",
+    options.tiling.name +
+      (options.corners ? say(", holes the shapes around the corners", ", trous = les formes autour des coins") : "") +
+      (options.angle !== 0 ? say(", turned ", ", tourné de ") + options.angle + "°" : "") + ".",
+    say("Piece", "Pièce") + colon() + " " +
+      say(sayNumber(options.width) + " in wide by " + sayNumber(options.height) + " in tall",
+          sayNumber(options.width) + " pouces de large sur " + sayNumber(options.height) + " pouces de haut") +
+      semicolon() + holes + semicolon() + work.rows.length + say(" rows.", " rangs."),
+    say("Each side of a hole is ", "Chaque côté d’un trou fait ") + chainsText +
+      say(" (one side of a tile is " + sayNumber(options.scale) + " in, at " + options.chains + " chains per " + options.inches + " in).",
+          " (un côté de tuile fait " + sayNumber(options.scale) + " pouces, à " + options.chains + " ml pour " + options.inches + " pouces)."),
+    say("Fasten off and join again " + restarts + " times in all (where the next hole is too far to slip stitch to).",
+        "Arrêter le fil et le rattacher " + restarts + " fois en tout (là où le trou suivant est trop loin pour y aller en mailles coulées)."),
   ];
   byId("summary").innerHTML = lines.map(function (line) { return "<li>" + line + "</li>"; }).join("");
 }
 
-// "triangle" or "triangles", and so on.
+// "triangle" or "triangles", and so on. Every name here, in both
+// languages, takes an "s" for more than one.
 function holeName(sides, count) {
-  const names = { 3: "triangle", 4: "square", 5: "pentagon", 6: "hexagon", 8: "octagon", 12: "dodecagon" };
-  const name = names[sides] || sides + "-sided hole";
-  return count === 1 ? name : name + "s";
+  const names = say(
+    { 3: "triangle", 4: "square", 5: "pentagon", 6: "hexagon", 8: "octagon", 12: "dodecagon" },
+    { 3: "triangle", 4: "carré", 5: "pentagone", 6: "hexagone", 8: "octogone", 12: "dodécagone" });
+  if (!names[sides]) {
+    return count === 1 ? say(sides + "-sided hole", "trou à " + sides + " côtés")
+                       : say(sides + "-sided holes", "trous à " + sides + " côtés");
+  }
+  return count === 1 ? names[sides] : names[sides] + "s";
 }
 
 // The foundation, then every row.
 function writeRows(net, work, chainsOf) {
   const paragraphs = [foundationText(net, work, chainsOf)];
   work.rows.forEach(function (row, r) {
-    const way = row.direction < 0 ? "right to left" : "left to right";
-    const steps = row.steps.map(function (step) { return stepText(step, work, chainsOf); }).join("; ");
-    paragraphs.push("<p><strong>Row " + (r + 1) + " (" + way + "):</strong> " + steps + ".</p>");
+    const way = row.direction < 0 ? say("right to left", "de droite à gauche") : say("left to right", "de gauche à droite");
+    const steps = row.steps.map(function (step) { return stepText(step, work, chainsOf); }).join(semicolon());
+    paragraphs.push("<p><strong>" + say("Row ", "Rang ") + (r + 1) + " (" + way + ")" + colon() + "</strong> " + steps + ".</p>");
   });
   byId("rows").innerHTML = paragraphs.join("");
 }
 
 // "Foundation (left to right): make a slip knot: p1; ch 6, mark p2; ..."
 function foundationText(net, work, chainsOf) {
-  const f = work.foundation, parts = ["make a slip knot and mark it: p" + work.number[f[0]]];
+  const f = work.foundation;
+  const parts = [say("make a slip knot and mark it", "faire un nœud coulant et le marquer") + colon() + " p" + work.number[f[0]]];
   for (let t = 1; t < f.length; t++) {
-    parts.push("ch " + chainsOf(edgeBetween(net, f[t - 1], f[t])) + ", mark p" + work.number[f[t]]);
+    parts.push(chainText(chainsOf(edgeBetween(net, f[t - 1], f[t]))) + say(", mark p", ", marquer p") + work.number[f[t]]);
   }
-  return "<p><strong>Foundation (left to right):</strong> " + parts.join("; ") + ".</p>";
+  return "<p><strong>" + say("Foundation (left to right)", "Chaînette de base (de gauche à droite)") + colon() + "</strong> " +
+         parts.join(semicolon()) + ".</p>";
+}
+
+// "ch 6" in US terms, "6 ml" in French ones.
+function chainText(count) {
+  return say("ch " + count, count + " ml");
+}
+
+// "sl st along 6 ch to p5", or "mc le long de 6 ml jusqu'à p5".
+function slipText(count, p) {
+  return say("sl st along " + count + " ch to " + p, "mc le long de " + count + " ml jusqu’à " + p);
 }
 
 // One step of a row, in words.
 function stepText(step, work, chainsOf) {
   const p = "p" + work.number[step.to];
-  if (step.kind === "chain") return "ch " + chainsOf(step.edge) + (step.isNew ? ", mark " + p : ", sl st in " + p);
-  if (step.kind === "slip") return "sl st along " + chainsOf(step.edge) + " ch to " + p;
+  if (step.kind === "chain") {
+    return chainText(chainsOf(step.edge)) + (step.isNew ? say(", mark ", ", marquer ") + p : say(", sl st in ", ", 1 mc dans ") + p);
+  }
+  if (step.kind === "slip") return slipText(chainsOf(step.edge), p);
   if (step.kind === "travel") {
     const total = step.edges.reduce(function (sum, e) { return sum + chainsOf(e); }, 0);
-    return "sl st along " + total + " ch to " + p;
+    return slipText(total, p);
   }
-  if (step.kind === "join") return "fasten off; join yarn in " + p;
-  return "fasten off; with new yarn, make a slip knot: " + p;   // "start"
+  const fastenOff = say("fasten off", "arrêter le fil") + semicolon();
+  if (step.kind === "join") return fastenOff + say("join yarn in ", "rattacher le fil dans ") + p;
+  return fastenOff + say("with new yarn, make a slip knot", "avec un nouveau fil, faire un nœud coulant") + colon() + " " + p;   // "start"
 }
 
 
@@ -290,6 +345,7 @@ for (const box of document.querySelectorAll(".panel-controls input, .panel-contr
   box.addEventListener("change", update);
 }
 window.addEventListener("resize", oncePerFrame(update));
+document.addEventListener("sitelanguagechange", update);   // rewrite it in the new language
 
 byId("print").addEventListener("click", function () { window.print(); });
 
