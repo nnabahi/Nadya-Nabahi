@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lattice Chain Net Patterns</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar" data-active=""></header>
+  <script src="../js/site.js"></script>
+
+  <!-- A page for turning a lattice from the sims (bond percolation at
+       p = 1: every edge open, so the whole graph) into a crochet chain
+       net: every edge a chain, every corner a join, every tile a hole.
+       Nothing on the site links here yet. The same four boxes as a sim
+       page (section 6 of css/style.css); all the behavior is in
+       pattern-page.js, and the math in pattern.js. The ids (id="...")
+       are how pattern-page.js finds each box and button. -->
+  <main class="page">
+    <h1>Lattice Chain Net Patterns</h1>
+
+    <div class="sim-layout">
+
+      <!-- TOP LEFT: the chart of the net. -->
+      <section class="panel panel-sim">
+        <h2>Chart</h2>
+        <canvas class="pattern-canvas" id="chart-canvas"></canvas>
+        <p class="muted small" id="pattern-message"></p>
+      </section>
+
+      <!-- TOP RIGHT: the settings. -->
+      <section class="panel panel-controls no-print">
+        <h2>Options</h2>
+
+        <h3 class="option-heading">Lattice</h3>
+        <div class="option-row"><select id="lattice"></select></div>
+        <div class="option-row">The holes are the
+          <label><input type="radio" name="cells-are" value="tiles" checked> tiles</label>
+          <label><input type="radio" name="cells-are" value="corners"> corners' shapes</label></div>
+        <div class="option-row">Turn it by <input type="number" id="angle" min="-360" max="360" step="15" value="0"> degrees (counterclockwise)</div>
+
+        <h3 class="option-heading">Piece</h3>
+        <div class="option-row">
+          <input type="number" id="piece-width" min="1" max="80" step="0.5"> in wide &times;
+          <input type="number" id="piece-height" min="1" max="80" step="0.5"> in tall
+        </div>
+        <div class="option-row">Edges:
+          <label><input type="radio" name="keep" value="inside" checked> whole holes inside</label>
+          <label><input type="radio" name="keep" value="cover"> holes covering it</label></div>
+
+        <h3 class="option-heading">Size</h3>
+        <div class="option-row">
+          one side of a tile = <input type="number" id="scale" min="0.2" max="20" step="0.1"> in
+        </div>
+        <div class="option-row">
+          gauge: <input type="number" id="gauge-chains" min="1" max="100" step="1"> chains in
+          <input type="number" id="gauge-inches" min="1" max="20" step="1"> in
+        </div>
+
+        <h3 class="option-heading">Chart</h3>
+        <div class="option-row">
+          <label><input type="checkbox" id="show-numbers" checked> Number the points</label>
+        </div>
+        <div class="option-row">
+          <button class="tool-button" id="print">Print the pattern</button>
+        </div>
+      </section>
+
+      <!-- UNDER THE CHART: the written pattern. -->
+      <section class="panel panel-stats">
+        <h2>Instructions</h2>
+        <ul id="summary"></ul>
+        <div class="pattern-rows" id="rows"></div>
+      </section>
+
+      <!-- BOTTOM, the full width: how it works. -->
+      <section class="panel panel-about">
+        <h2>About the pattern</h2>
+        <p>
+          With p = 1 in bond percolation, every edge is open, so the picture
+          is the whole lattice. Here it is crochet lace: every side of a tile
+          is a <strong>chain</strong>, every corner is a <strong>point</strong>
+          where chains are joined, and the tiles are the <strong>holes</strong>.
+          The fabric itself is the lattice.
+        </p>
+        <p>
+          <strong>How it is worked.</strong> A foundation chain runs along
+          the bottom of the piece. Then each row is one layer of holes, from
+          the bottom up: the bottom of each hole is already there (made by
+          the row below), so chain around its top and join at the far end.
+          Between holes, slip stitch along the chains already made to get to
+          the next one; where that is too far, fasten off and join the yarn
+          again. Rows go right to left, then left to right, turning at the
+          ends.
+        </p>
+        <p>
+          <strong>Reading it.</strong> The points are numbered in the order
+          they are made (p1, p2, ...), on the chart and in the rows.
+          &ldquo;ch 6, mark p17&rdquo; is: chain 6, and put a marker in the
+          last chain; it is point 17, and later rows join into it.
+          &ldquo;ch 6, sl st in p12&rdquo; is: chain 6, and slip stitch into
+          point 12 to join. On the chart, the foundation is thick, the
+          chains of a row share its color, and the number in each hole is
+          the row that closes it.
+        </p>
+        <p>
+          <strong>Size.</strong> The number of chains for each side is its
+          length (one side of a tile, set under Size) times the chain gauge,
+          rounded. Measure the gauge on a chain made with the yarn and hook
+          you will use. Blocking the finished piece opens the holes up into
+          their shapes.
+        </p>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Page helpers (byId, sharpPen, ...), the tilings of the sims, then
+       this page's math and its buttons. -->
+  <script src="../js/sim-page.js"></script>
+  <script src="../js/sim-tilings.js"></script>
+  <script src="pattern.js"></script>
+  <script src="pattern-page.js"></script>
+
+</body>
+</html>

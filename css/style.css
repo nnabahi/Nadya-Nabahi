@@ -22,6 +22,7 @@
     11. Check pages
     12. Help pages
     13. Phones and narrow screens
+    14. The chain net pattern page (crochet/lattice-pattern.html)
    ===================================================================== */
 
 
@@ -1561,5 +1562,36 @@ body.embedded .graph-wrap {
   /* A shorter drawing area in the graph tool. */
   .graph-wrap {
     height: 380px;
+  }
+}
+
+
+/* =====================================================================
+   14. The chain net pattern page (crochet/lattice-pattern.html)
+   ---------------------------------------------------------------------
+   The chart fills its box; the rows are easy-to-read paragraphs. When
+   printing, the Options box is hidden (class "no-print", section 4)
+   and the chart and rows take the whole width.
+   ===================================================================== */
+.pattern-canvas {
+  display: block;
+  width: 100%;
+}
+
+.pattern-rows p {
+  margin: 0 0 10px;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+@media print {
+  .sim-layout {
+    display: block;
+  }
+
+  .panel {
+    border: 0;
+    padding: 0;
+    margin-bottom: 16px;
   }
 }
