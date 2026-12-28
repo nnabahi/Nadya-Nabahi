@@ -1457,7 +1457,9 @@ function tilePacking() {
    "Color by" menu says how classes are colored: by tile ("tile"), by
    orientation ("direction"), or by orientation and checkerboard
    together ("checker": the 4 colors of the arctic circle pictures, for
-   dominoes). A CLUSTER is a connected piece of the covered cells of one
+   dominoes; a 1x1 tile keeps one color, nadya 2026-12-28, as squares of
+   1x1 tiles colored by the checkerboard would only ever show the
+   checkerboard itself). A CLUSTER is a connected piece of the covered cells of one
    color (gaps are in no cluster).
    ===================================================================== */
 
@@ -1468,7 +1470,16 @@ function colorScheme(by, pl, tileCount) {
   const orientations = pl.orientW.length;
   if (by === "tile") return { count: tileCount, of: function (c) { return pl.orientTile[Math.floor(c / 2)]; } };
   if (by === "direction") return { count: orientations, of: function (c) { return Math.floor(c / 2); } };
-  return { count: 2 * orientations, of: function (c) { return c; } };
+  // "checker": two colors per orientation (its classes 2o and 2o + 1),
+  // except one for a 1x1 tile. colorOf[c] is class c's color.
+  const colorOf = [];
+  let count = 0;
+  for (let o = 0; o < orientations; o++) {
+    const single = pl.orientW[o] * pl.orientH[o] === 1;
+    colorOf.push(count, single ? count : count + 1);
+    count += single ? 1 : 2;
+  }
+  return { count: count, of: function (c) { return colorOf[c]; } };
 }
 
 // Each cell's color number in a scheme (-1 for an empty cell), for
