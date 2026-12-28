@@ -38,6 +38,9 @@
           logLogChart(...)           numbers against numbers, log-log,
                                        with a guide line of a given slope
           logLogSlope(...)           the slope of such a line, fitted
+          ridgelines(canvas, rows, look)   rows of numbers as stacked
+                                     ridges, a picture with no axes
+                                     (Uniform Discrete Tiling's vein heights)
      5. Zooming in time
           chartZoom(canvas, redraw), shownTimes(zoom, first, last)
      6. Numbers
@@ -781,6 +784,56 @@ function logLogSlope(times, values, n, span) {
 function guideLine(points, slope, from) {
   const [x1, y1] = points[points.length - 1];
   return { points: [[from, y1 * Math.pow(from / x1, slope)], [x1, y1]], color: CHART_TEXT, dashed: true, width: 1 };
+}
+
+
+// A RIDGELINE PICTURE (nadya, 2026-12-28, for Uniform Discrete Tiling's
+// vein heights), like the stacked lines on an old record cover. rows[i]
+// is a list of numbers, at t = 0, 1, 2, ..., and each row is drawn as
+// one line climbing and falling in straight lines between them. Row 0
+// is at the bottom, each next row a little higher up, and each line
+// hides the ones behind it (higher up), as it is filled below with the
+// background: the rows are drawn from the back (the top row) to the
+// front. The tallest number of all reaches up a fixed share ("reach")
+// of the picture, so it fits whatever the numbers are. It is a picture
+// rather than a chart, with no axes. "look" = { background, line }, two
+// colors. The picture is as wide as the canvas, and taller with more
+// rows: 6 pixels a row, from 240 to 600 pixels.
+function ridgelines(canvas, rows, look) {
+  const margin = 10, reach = 0.3;
+  const width = canvas.clientWidth, height = Math.min(600, Math.max(240, 6 * rows.length));
+  const pen = sharpPen(canvas, width, height);   // (js/sim-page.js)
+  pen.fillStyle = look.background;
+  pen.fillRect(0, 0, width, height);
+  if (rows.length === 0 || rows[0].length < 2) return;
+
+  let tallest = 0;
+  for (const row of rows) for (const h of row) tallest = Math.max(tallest, h);
+  const room = reach * (height - 2 * margin);                               // the tallest peak, in pixels
+  const step = (height - 2 * margin - room) / Math.max(rows.length - 1, 1); // from one row's foot to the next
+  const up = tallest > 0 ? room / tallest : 0;                              // pixels for 1 up
+  const across = (width - 2 * margin) / (rows[0].length - 1);               // pixels from t to t + 1
+  pen.strokeStyle = look.line;
+  pen.lineWidth = 1;
+  pen.lineJoin = "round";
+
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i], foot = height - margin - i * step, last = row.length - 1;
+    // The line itself, through (t, row[t]) for every t.
+    const trace = function () {
+      pen.beginPath();
+      row.forEach(function (h, t) { pen.lineTo(margin + t * across, foot - h * up); });
+    };
+    // Fill below it with the background, down to its foot, hiding the
+    // rows behind; then draw it.
+    trace();
+    pen.lineTo(margin + last * across, foot);
+    pen.lineTo(margin, foot);
+    pen.closePath();
+    pen.fill();
+    trace();
+    pen.stroke();
+  }
 }
 
 

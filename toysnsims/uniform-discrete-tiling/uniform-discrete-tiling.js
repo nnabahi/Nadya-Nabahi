@@ -63,6 +63,7 @@ const MAX_PERIOD = 20;            // the periods of "Color by: direction and pos
 const WORK_LIMIT = 200000;        // search steps per move before it is skipped (see the chain)
 const MAX_PICTURE_HEIGHT = 600;   // in screen pixels
 const DISK = "#d0312d";           // the outline of the last move's disk
+const RIDGE_LOOK = { background: "#111111", line: "#f2f2f2" };   // the vein height pictures: light lines on black (section 7)
 
 // The speeds on the Speed slider, in moves per second. Infinity means
 // "as fast as the computer can". The default is slow, so you can watch
@@ -409,7 +410,7 @@ function clickCell(event) {
    tile type in the packing now, and keeps the size of the origin's
    cluster of each tile type in the run so far. On square cells it also
    counts the sub-rectangles of the packing now, and with gaps off its
-   seams.
+   veins.
    ===================================================================== */
 
 // The line under the picture about the highlight: shown while a cluster
@@ -451,7 +452,8 @@ function showStats() {
   drawCoverChart();
   drawClustersChart();
   drawClusterSizeCharts();
-  drawSeamCharts();
+  drawVeinCharts();
+  drawVeinPictures();
   drawSubChart();
 }
 
@@ -470,35 +472,92 @@ function drawClustersChart() {
                function (k) { return defaultColor(k, scheme.count); }, "moves");
 }
 
-// The seams of the packing now, counted by seams in the chain file. The
+// The veins of the packing now, counted by veins in the chain file. The
 // chain sends them only for square cells with gaps off (with gaps on it
-// isn't settled what a seam next to a gap should be), so the charts are
+// isn't settled what a vein next to a gap should be), so the charts are
 // hidden whenever a report comes without them. Two bar charts, one for
-// horizontal seams and one for vertical ones: the length k across, how
-// many seams of that length up. Both fit the packing now: they go up to
-// its longest seam, in either direction, so the two can be compared.
+// horizontal veins and one for vertical ones: the length k across, how
+// many veins of that length up. Both fit the packing now: they go up to
+// its longest vein, in either direction, so the two can be compared.
 // With "log-log scales" ticked (the default), both scales are
 // logarithmic, so a power law shows as bars falling along a straight line.
-function drawSeamCharts() {
-  const s = latest.seams;
-  byId("seam-box-horizontal").hidden = byId("seam-box-vertical").hidden = !s;
+function drawVeinCharts() {
+  const s = latest.veins;
+  byId("vein-box-horizontal").hidden = byId("vein-box-vertical").hidden = !s;
   if (!s) return;
   const longest = Math.max(1, s.horizontal.length - 1, s.vertical.length - 1);
-  const logLog = byId("seam-log").checked;
-  seamChart(byId("seam-chart-horizontal"), byId("seam-info-horizontal"), s.horizontal, "horizontal", longest, logLog);
-  seamChart(byId("seam-chart-vertical"), byId("seam-info-vertical"), s.vertical, "vertical", longest, logLog);
+  const logLog = byId("vein-log").checked;
+  veinChart(byId("vein-chart-horizontal"), byId("vein-info-horizontal"), s.horizontal, "horizontal", longest, logLog);
+  veinChart(byId("vein-chart-vertical"), byId("vein-info-vertical"), s.vertical, "vertical", longest, logLog);
 }
 
-// One seam chart (sizeBars, below), and the line under it ("info")
-// saying how many seams there are and how long the longest is. "word" is
+// One vein chart (sizeBars, below), and the line under it ("info")
+// saying how many veins there are and how long the longest is. "word" is
 // "horizontal" or "vertical"; the length axis goes up to "longest".
-function seamChart(canvas, info, counts, word, longest, logLog) {
-  sizeBars(canvas, counts, longest, logLog, "length k", "seams");
+function veinChart(canvas, info, counts, word, longest, logLog) {
+  sizeBars(canvas, counts, longest, logLog, "length k", "veins");
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
-  info.textContent = (total === 0 ? "No " + word + " seams right now. " :
-    total.toLocaleString() + " " + word + " seam" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
-    "A seam: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
+  info.textContent = (total === 0 ? "No " + word + " veins right now. " :
+    total.toLocaleString() + " " + word + " vein" + (total === 1 ? "" : "s") + ", the longest " + (counts.length - 1) + " long. ") +
+    "A vein: sides of cells in an unbroken " + word + " line, each side between two different tiles " +
     "(never along the domain's edge), as long as it can go.";
+}
+
+// THE VEIN HEIGHTS (nadya, 2026-12-28), in their own box at the bottom
+// of the page: only on a box or a torus of squares, with gaps off (the
+// chain sends the veins then). Fix the horizontal line at height
+// y - 1/2, between rows y - 1 and y, and read its sides from left to
+// right, t = 1, 2, ...: a side is OPEN if it is a side of a tile, and
+// CLOSED if one tile covers both its cells. H(y, t) is the size so far
+// of the vein the reading is in: H(y, 0) = 0, and at side t it grows by
+// 1 if the side is open, or drops to 0 if it is closed. V(x, t) is the
+// same along the vertical line at x - 1/2, read from the bottom up.
+// Each line is drawn as one ridge, climbing and falling in straight
+// lines between its values (ridgelines, js/sim-charts.js): H's lines
+// from the bottom one (in front) up, V's from the leftmost one (in
+// front), each read bottom to top as left to right. So V's picture is
+// H's picture of the packing flipped over its diagonal. A peak's height
+// is the length of its vein.
+function drawVeinPictures() {
+  const s = latest.veins, kind = domains.kind;
+  byId("vein-pictures").hidden = !(s && lattice === "square" && (kind === "box" || kind === "torus"));
+  if (byId("vein-pictures").hidden) return;
+  veinPicture(byId("vein-ridges-horizontal"), byId("vein-ridges-horizontal-info"), s.horizontalLines, "H", "horizontal");
+  veinPicture(byId("vein-ridges-vertical"), byId("vein-ridges-vertical-info"), s.verticalLines, "V", "vertical");
+}
+
+// One vein height picture, from the lines of sides "sides" (veinLines,
+// in the chain file), and the line under it ("info"). "letter" is "H"
+// or "V", "word" "horizontal" or "vertical".
+function veinPicture(canvas, info, sides, letter, word) {
+  const rows = veinHeights(sides);
+  ridgelines(canvas, rows, RIDGE_LOOK);
+  let highest = 0;
+  for (const row of rows) for (const h of row) highest = Math.max(highest, h);
+  info.textContent = sides.lines.toLocaleString() + " " + word + " lines of " + sides.along.toLocaleString() +
+    " sides each. The highest peak: " + letter + " = " + highest.toLocaleString() + ", the longest " + word + " vein.";
+}
+
+// The heights along each line of "sides" (veinLines, in the chain file):
+// for line i, [H(0), H(1), ..., H(along)], with H(t) = H(t - 1) + 1 if
+// side t is open and 0 if it is closed. H(0) = 0, except on a torus,
+// where the line goes round ("loops") and the vein the reading starts in
+// may have begun before it: there H(0) is the number of open sides in a
+// row just before side 1 (read round from the line's end), so that
+// vein's size is counted whole, and the reading ends at the height it
+// started at. A line that is open all the way round is one vein with no
+// start: it climbs from 0.
+function veinHeights(sides) {
+  const rows = [], along = sides.along;
+  for (let i = 0; i < sides.lines; i++) {
+    const open = sides.open.subarray(i * along, (i + 1) * along);
+    let before = 0;
+    if (sides.loops && open.includes(0)) while (open[along - 1 - before]) before++;
+    const row = [before];
+    for (let t = 1; t <= along; t++) row.push(open[t - 1] ? row[t - 1] + 1 : 0);
+    rows.push(row);
+  }
+  return rows;
 }
 
 // How many things there are of each size, as bars: counts[k] is how many
@@ -510,7 +569,7 @@ function seamChart(canvas, info, counts, word, longest, logLog) {
 // bars packed close together) and the count up on a log scale too, as
 // log(count + 1), so a count of 0 sits at the bottom: the same scales as
 // the log-log cluster size charts (stackedSizeBars, js/sim-charts.js).
-// The seam charts and the cluster charts all use it.
+// The vein charts and the cluster charts all use it.
 function sizeBars(canvas, counts, longest, logLog, xWord, yWord) {
   let tallest = 1;
   for (let k = 1; k < counts.length; k++) tallest = Math.max(tallest, counts[k]);
@@ -601,8 +660,8 @@ function drawSubChart() {
   if (subCount.tooMany) {
     chartPen(canvas);   // (a blank chart)
     info.textContent = "Too many blocks to count in this packing. That happens when it is mostly 1×1 squares, " +
-                       "or when its tiles line up in long straight seams, like the starting packing's strips: " +
-                       "then a big box holds millions of blocks or more, until the chain breaks the seams up.";
+                       "or when its tiles line up in long straight veins, like the starting packing's strips: " +
+                       "then a big box holds millions of blocks or more, until the chain breaks the veins up.";
     return;
   }
   const counts = subCount.counts, width = subCount.width;
@@ -682,7 +741,7 @@ function cellTiling() {
 // (boxFromOptions, js/sim-controls.js, with 4 neighbors), or triangles
 // or hexagons (tilingBoxFromOptions, the same file), its size in side
 // lengths. A torus of triangles or hexagons is a whole number of the
-// tiling's repeating blocks, so the pattern carries on across its seams.
+// tiling's repeating blocks, so the pattern carries on across its veins.
 function boxOfCells() {
   if (lattice === "square") return boxFromOptions(1, MAX_SIDE, DEFAULTS);
   return tilingBoxFromOptions(cellTiling(), 1, MAX_SIDE, DEFAULTS);
@@ -854,7 +913,7 @@ byId("gaps").addEventListener("change", function () { showGapsInfo(); restart();
 const showRadius = connectSliderAndBox("radius-slider", "set-radius", function (r) { showRadius(r); sendMoveSettings(); });
 byId("set-limit").addEventListener("change", sendMoveSettings);
 byId("show-disk").addEventListener("change", drawSoon);
-byId("seam-log").addEventListener("change", drawSoon);   // the seam charts' log-log scales
+byId("vein-log").addEventListener("change", drawSoon);   // the vein charts' log-log scales
 byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
 byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type
 

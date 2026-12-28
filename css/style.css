@@ -752,6 +752,18 @@ a.card:hover {
   border-top-left-radius: 0;
 }
 
+/* A sim's own extra box (class="panel panel-below"), under all the
+   others, the full width: a box with no named area goes in a new row at
+   the bottom of the picture above. Its stat-grid's boxes are plain
+   <div>s, not class="stat" (js/sim-page.js moves every .stat into the
+   statistics), so they get the same min-width here. */
+.panel-below {
+  grid-column: 1 / -1;
+}
+.panel-below .stat-grid > div {
+  min-width: 0;
+}
+
 /* The tables and charts in the statistics: as many columns as fit,
    each at least 400px wide (or the whole width, on a phone). */
 .stat-grid {
@@ -1088,6 +1100,13 @@ a.card:hover {
 /* Taller charts, for the ones with more to show. */
 .chart.tall   { height: 130px; }
 .chart.taller { height: 180px; }
+
+/* A ridgeline picture (ridgelines, js/sim-charts.js), the full width of
+   its box; its height is set by the script, from its number of lines. */
+.ridges {
+  display: block;
+  width: 100%;
+}
 
 /* A box that scrolls when its content is more than 220px tall
    (Sinusoid-ish's table of lobes). */
