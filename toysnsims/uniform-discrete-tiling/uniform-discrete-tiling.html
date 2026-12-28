@@ -233,18 +233,18 @@
             <canvas class="chart" id="origin-chart"></canvas>
             <p class="muted small" id="origin-info"></p>
           </div>
-          <!-- The seams, side by side. Square cells with gaps off only (hidden otherwise). -->
-          <div class="stat" id="seam-box-horizontal">
-            <h3 class="option-heading">Horizontal seams in the packing now: how many of each length k</h3>
-            <canvas class="chart" id="seam-chart-horizontal"></canvas>
-            <!-- One switch for both seam charts. -->
-            <label class="muted small"><input type="checkbox" id="seam-log" checked> log-log scales (both seam charts)</label>
-            <p class="muted small" id="seam-info-horizontal"></p>
+          <!-- The veins, side by side. Square cells with gaps off only (hidden otherwise). -->
+          <div class="stat" id="vein-box-horizontal">
+            <h3 class="option-heading">Horizontal veins in the packing now: how many of each length k</h3>
+            <canvas class="chart" id="vein-chart-horizontal"></canvas>
+            <!-- One switch for both vein charts. -->
+            <label class="muted small"><input type="checkbox" id="vein-log" checked> log-log scales (both vein charts)</label>
+            <p class="muted small" id="vein-info-horizontal"></p>
           </div>
-          <div class="stat" id="seam-box-vertical">
-            <h3 class="option-heading">Vertical seams in the packing now: how many of each length k</h3>
-            <canvas class="chart" id="seam-chart-vertical"></canvas>
-            <p class="muted small" id="seam-info-vertical"></p>
+          <div class="stat" id="vein-box-vertical">
+            <h3 class="option-heading">Vertical veins in the packing now: how many of each length k</h3>
+            <canvas class="chart" id="vein-chart-vertical"></canvas>
+            <p class="muted small" id="vein-info-vertical"></p>
           </div>
           <!-- Square cells only (hidden on triangles and hexagons). -->
           <div class="stat" id="sub-box">
@@ -473,6 +473,36 @@
             <em>Probability Theory and Related Fields</em> 161 (2015), 509&ndash;559.
             <a href="https://arxiv.org/abs/1210.5456">arXiv:1210.5456</a></li>
         </ol>
+        </div>
+      </section>
+
+      <!-- THE VERY BOTTOM, the full width (class "panel-below", in section
+           6 of css/style.css): the vein heights, as two pictures. Boxes and
+           tori of squares with gaps off only (hidden otherwise). -->
+      <section class="panel panel-below" id="vein-pictures" hidden>
+        <h2>Vein heights</h2>
+        <p class="muted small">
+          Fix a horizontal line between two rows of cells, at height y &minus; 1/2, and read its
+          sides from left to right, t = 1, 2, &hellip;. A side is <em>open</em> if it is a side
+          of a tile, and <em>closed</em> if one tile covers both its cells. H(y, t) is the size so
+          far of the vein the reading is in: H(y, 0) = 0, and at each side it grows by 1 if the
+          side is open, or drops to 0 if it is closed. V(x, t) is the same along a vertical line,
+          read from the bottom up. Each line is one ridge, climbing and falling in straight lines
+          between its values, so each peak is as tall as its vein is long. On a torus a vein can
+          run past where the reading starts: there H(y, 0) is the size it already has (its open
+          sides just before, read round the torus), so every vein is counted whole.
+        </p>
+        <div class="stat-grid">
+          <div>
+            <h3 class="option-heading">H(y, t): one ridge per horizontal line, the bottom line in front, t left to right</h3>
+            <canvas class="ridges" id="vein-ridges-horizontal"></canvas>
+            <p class="muted small" id="vein-ridges-horizontal-info"></p>
+          </div>
+          <div>
+            <h3 class="option-heading">V(x, t): one ridge per vertical line, the leftmost line in front, t (bottom to top) left to right</h3>
+            <canvas class="ridges" id="vein-ridges-vertical"></canvas>
+            <p class="muted small" id="vein-ridges-vertical-info"></p>
+          </div>
         </div>
       </section>
 

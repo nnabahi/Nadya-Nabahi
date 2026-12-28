@@ -1097,7 +1097,7 @@ function tilePacking() {
   // when that would take more than subWork() steps: when the packing has
   // a huge number of blocks. That happens when most of it is 1x1 squares
   // (nearly every block counts), or when its tiles line up in long
-  // straight seams, like the starting packing's strips: an L x L box cut
+  // straight veins, like the starting packing's strips: an L x L box cut
   // into aligned 2x2 squares has about (L/2)^4 / 4 blocks (any 2 of the
   // L/2 + 1 vertical lines times any 2 of the horizontal ones), about
   // 10^9 when L = 500.
@@ -1186,70 +1186,88 @@ function tilePacking() {
     return run;
   }
 
-  // SEAMS (nadya, 2026-12-17; square cells, gaps off only: with gaps on
-  // it isn't settled what a seam next to a gap should be, so they are
-  // not counted then). Think of the cells as the vertices of a graph,
-  // with an edge between each two neighboring cells. Each edge crosses
-  // the side its two cells share, a unit line segment between them: its
-  // "dual edge". A dual edge is ON A SEAM when its two cells are covered
-  // by two different tiles. The domain's boundary is never on a seam
-  // (there is no cell on its other side, so no edge). A SEAM of length k is k dual edges on a seam, in an unbroken straight
-  // line, as long as it can go: the dual edge just past each end is not
-  // on a seam. Horizontal seams are made of horizontal dual edges (the
-  // sides between a cell and the one above it), vertical seams of
-  // vertical ones (between a cell and the one to its right). On a torus
-  // a seam can go all the way round, a loop with no ends; it counts as
-  // one seam, as long as the torus.
+  // VEINS (nadya, 2026-12-17; called seams until 2026-12-28; square
+  // cells, gaps off only: with gaps on it isn't settled what a vein next
+  // to a gap should be, so they are not counted then). Think of the cells
+  // as the vertices of a graph, with an edge between each two neighboring
+  // cells. Each edge crosses the side its two cells share, a unit line
+  // segment between them: its "dual edge". A side is OPEN when its two
+  // cells are covered by two different tiles (it is a side of a tile),
+  // and CLOSED when one tile covers both. The domain's boundary is never
+  // open (there is no cell on its other side, so no edge). A VEIN of
+  // length k is k open sides in an unbroken straight line, as long as it
+  // can go: the side just past each end is closed. Horizontal veins are
+  // made of horizontal sides (between a cell and the one above it),
+  // vertical veins of vertical ones (between a cell and the one to its
+  // right). On a torus a vein can go all the way round, a loop with no
+  // ends; it counts as one vein, as long as the torus.
   //
-  // Returns { horizontal, vertical }: two lists, where list[k] is the
-  // number of seams of length k (list[0] is always 0).
-  function seams() {
-    return { horizontal: seamLengths(0, 1), vertical: seamLengths(1, 0) };
+  // Returns { horizontal, vertical, horizontalLines, verticalLines }:
+  // two lists, where list[k] is the number of veins of length k (list[0]
+  // is always 0), and the lines of sides themselves (veinLines, below),
+  // for the pictures of the vein heights H and V on the page.
+  function veins() {
+    const across = veinLines(0, 1), up = veinLines(1, 0);
+    return { horizontal: veinLengths(across), vertical: veinLengths(up),
+             horizontalLines: across, verticalLines: up };
   }
 
-  // The seams made of the sides between each cell (x, y) and its neighbor
-  // (x + dx, y + dy): dx = 1 for vertical seams, dy = 1 for horizontal
-  // ones. These sides line up in lines: for vertical seams, the sides
-  // between column x and column x + 1 make one vertical line, read from
-  // the bottom up; for horizontal seams, the sides between row y and row
-  // y + 1 make one horizontal line, read from left to right. Each line is
-  // read as a list of true (on a seam) and false, and its runs of true
-  // in a row are its seams.
-  function seamLengths(dx, dy) {
-    const counts = [0];
+  // The sides between each cell (x, y) and its neighbor (x + dx, y + dy):
+  // dx = 1 for vertical veins, dy = 1 for horizontal ones. These sides
+  // line up in lines: for horizontal veins, the sides between row y and
+  // row y + 1 make one horizontal line (at height y + 1/2), read from
+  // left to right; for vertical veins, the sides between column x and
+  // column x + 1 make one vertical line, read from the bottom up. The
+  // lines go from the bottom up (horizontal) or from left to right
+  // (vertical), and only those with cells on both sides: on a box, the
+  // line along its top (or right) edge is left out, as it is all closed;
+  // on a torus every line has cells on both sides. Returns
+  // { lines, along, loops, open }: "lines" lines of "along" sides each,
+  // open[i * along + j] = 1 if side j of line i is open, 0 if it is
+  // closed (or has no cell on one side); "loops": does each line go
+  // round the torus?
+  function veinLines(dx, dy) {
     // On a torus, once round in each direction.
     const x0 = wrapW ? domain.wrap.xmin : xmin, width = wrapW || boxWidth;
     const y0 = wrapH ? domain.wrap.ymin : ymin, height = wrapH || boxHeight;
-    const lines = dx ? width : height;        // one line per column (or row)
-    const along = dx ? height : width;        // sides on each line
-    const loops = dx ? wrapH > 0 : wrapW > 0; // does each line go round the torus?
+    const lines = Math.max(0, dx ? (wrapW ? width : width - 1) : (wrapH ? height : height - 1));
+    const along = dx ? height : width;
+    const open = new Uint8Array(lines * along);
     for (let i = 0; i < lines; i++) {
-      const onSeam = [];
       for (let j = 0; j < along; j++) {
         const x = dx ? x0 + i : x0 + j, y = dx ? y0 + j : y0 + i;
-        onSeam.push(splitsTiles(cellAt(domain, x, y), cellAt(domain, x + dx, y + dy)));
+        open[i * along + j] = splitsTiles(cellAt(domain, x, y), cellAt(domain, x + dx, y + dy)) ? 1 : 0;
       }
-      addRunLengths(counts, onSeam, loops);
+    }
+    return { lines: lines, along: along, loops: dx ? wrapH > 0 : wrapW > 0, open: open };
+  }
+
+  // How many veins there are of each length k (list[k]) on the lines of
+  // "sides" (veinLines): the runs of open sides in a row on each line.
+  function veinLengths(sides) {
+    const counts = [0];
+    for (let i = 0; i < sides.lines; i++) {
+      addRunLengths(counts, sides.open.subarray(i * sides.along, (i + 1) * sides.along), sides.loops);
     }
     return counts;
   }
 
-  // Is the side between cells a and b (-1: no cell there) on a seam: are
+  // Is the side between cells a and b (-1: no cell there) open: are
   // both cells covered, and by two different tiles? (With gaps off every
   // cell is covered, except after a failed start, when nothing is: then
-  // there are no seams.)
+  // there are no veins.)
   function splitsTiles(a, b) {
     return a >= 0 && b >= 0 && owner[a] >= 0 && owner[b] >= 0 && owner[a] !== owner[b];
   }
 
-  // For each run of true in "flags" (true k times in a row, with false or
-  // the end of the list on both sides), counts[k] goes up by one. With
-  // "loops", the list goes round (its last entry is next to its first),
-  // so a run can go over the end: the list is then read starting from an
-  // entry that is false, where no run can be cut in two. If every entry
-  // is true, the whole loop is one run, as long as the list.
+  // For each run of 1s in "flags", a list of 1s and 0s (1 k times in a
+  // row, with 0 or the end of the list on both sides), counts[k] goes up
+  // by one. With "loops", the list goes round (its last entry is next to
+  // its first), so a run can go over the end: the list is then read
+  // starting from an entry that is 0, where no run can be cut in two. If
+  // every entry is 1, the whole loop is one run, as long as the list.
   function addRunLengths(counts, flags, loops) {
-    const start = loops ? flags.indexOf(false) : 0;
+    const start = loops ? flags.indexOf(0) : 0;
     if (start < 0) { addOne(counts, flags.length); return; }
     let run = 0;
     for (let k = 0; k < flags.length; k++) {
@@ -1333,7 +1351,7 @@ function tilePacking() {
   const api = {
     setup: setup, oneMove: oneMove, checkPacking: checkPacking, packingKey: packingKey,
     allPackings: allPackings, countPackings: countPackings, refillUniform: refillUniform,
-    heat: heat, resetHeat: resetHeat, stats: stats, subRectangles: subRectangles, seams: seams,
+    heat: heat, resetHeat: resetHeat, stats: stats, subRectangles: subRectangles, veins: veins,
     clusterSizes: clusterSizes,
     owner: function () { return owner; },
     placements: function () {
@@ -1477,8 +1495,9 @@ function tilePacking() {
   // key of its colors (heatFor), or heatTooBig if there is none. The
   // sub-rectangles (square cells only) and the cluster sizes are counted
   // again only when their recount is due (newRecount, above); the page
-  // keeps the last count it got. The seams (square cells, gaps off only) are quick to count, so
-  // every report has them.
+  // keeps the last count it got. The veins (square cells, gaps off
+  // only), with the lines of open and closed sides they come from, are
+  // quick to count, so every report has them.
   function report(send) {
     const copy = owner.slice();
     const message = { owner: copy, stats: stats(), traceTimes: Float64Array.from(trace.times),
@@ -1502,7 +1521,7 @@ function tilePacking() {
       message.heatTooBig = !message.heat;
       if (message.heat) handOver.push(message.heat.buffer);
     }
-    if (!onTiling && !gaps) message.seams = seams();
+    if (!onTiling && !gaps) message.veins = veins();
     if (!onTiling && subRecount.due()) {
       message.subRectangles = subRecount.run(subRectangles) || { tooMany: true };
       if (message.subRectangles.counts) handOver.push(message.subRectangles.counts.buffer);
