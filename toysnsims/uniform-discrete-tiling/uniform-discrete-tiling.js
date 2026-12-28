@@ -381,7 +381,7 @@ function clickCell(event) {
 // is highlighted, or while a click highlights.
 function showHighlightInfo() {
   byId("highlight-info").textContent = highlightTextIf(highlight, checked("click") === "highlight", "cluster", function (k) {
-    return byId("color-by").value === "tile" ? tileName(tiles[k]).replace("&times;", "×") + " tiles" : "color " + (k + 1);
+    return byId("color-by").value === "tile" ? plainTileName(k) + " tiles" : "color " + (k + 1);
   });
 }
 
@@ -539,8 +539,13 @@ function showClusterTileChoices() {
 }
 
 // Tile k's name as plain text (tileName, above, writes "&times;" for
-// the page's HTML).
-function plainTileName(k) { return tileName(tiles[k]).replace("&times;", "×"); }
+// the page's HTML). When two tiles have the same name (two types of one
+// size), each gets its number in the list too: "2 × 2 (tile 3)".
+function plainTileName(k) {
+  const plain = function (j) { return tileName(tiles[j]).replace("&times;", "×"); };
+  const twins = tiles.filter(function (t, j) { return plain(j) === plain(k); }).length;
+  return twins > 1 ? plain(k) + " (tile " + (k + 1) + ")" : plain(k);
+}
 
 // The sub-rectangles of the packing now (square cells only), counted by
 // subRectangles in the chain file: an m x n block tiled exactly by two

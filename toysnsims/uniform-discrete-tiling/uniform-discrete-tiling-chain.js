@@ -248,19 +248,19 @@ function tilePacking() {
     widest = onTiling ? widestCell(d.tiling) : 0;
 
     // Orientations: each tile, and with rotations also the tile turned a
-    // quarter turn. The same size twice is kept once (a 2x2 turned is
-    // still a 2x2), otherwise one picture would count as two packings.
+    // quarter turn, unless that is the same (a 2x2 turned is still a 2x2,
+    // and keeping it twice would count one picture as two packings). Two
+    // tiles given with the same size are two TYPES of tile (nadya,
+    // 2026-12-28), each with its own weight: a packing then also says
+    // which type each tile is, and the colors tell them apart.
     // A tile of weight 0 is left out (see WEIGHTS at the top).
     orientW = []; orientH = []; orientTile = []; orientLogWeight = [];
     tilesGiven = s.tiles.length;
-    const seenSizes = new Set();
     s.tiles.forEach(function (t, k) {
       const weight = (t.weight === undefined) ? 1 : t.weight;
       if (!(weight > 0)) return;
-      const sizes = s.rotations ? [[t.w, t.h], [t.h, t.w]] : [[t.w, t.h]];
+      const sizes = s.rotations && t.w !== t.h ? [[t.w, t.h], [t.h, t.w]] : [[t.w, t.h]];
       for (const [w, h] of sizes) {
-        if (seenSizes.has(w + "x" + h)) continue;
-        seenSizes.add(w + "x" + h);
         orientW.push(w); orientH.push(h); orientTile.push(k); orientLogWeight.push(Math.log(weight));
       }
     });
