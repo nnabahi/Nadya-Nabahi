@@ -63,7 +63,10 @@ const MAX_PERIOD = 20;            // the periods of "Color by: direction and pos
 const WORK_LIMIT = 200000;        // search steps per move before it is skipped (see the chain)
 const MAX_PICTURE_HEIGHT = 600;   // in screen pixels
 const DISK = "#d0312d";           // the outline of the last move's disk
-const RIDGE_LOOK = { background: "#111111", line: "#f2f2f2" };   // the vein height pictures: light lines on black (section 7)
+// The vein height pictures (section 7): light lines on black, and in 3D
+// a dark gray floor (placeholders); the 3D pictures' height, in screen pixels.
+const RIDGE_LOOK = { background: "#111111", line: "#f2f2f2", ground: "#2b2b2b" };
+const VEIN_3D_HEIGHT = 480;
 
 // The speeds on the Speed slider, in moves per second. Infinity means
 // "as fast as the computer can". The default is slow, so you can watch
@@ -517,21 +520,25 @@ function veinChart(canvas, info, counts, word, longest, logLog) {
 // from the bottom one (in front) up, V's from the leftmost one (in
 // front), each read bottom to top as left to right. So V's picture is
 // H's picture of the packing flipped over its diagonal. A peak's height
-// is the length of its vein.
+// is the length of its vein. With "View: 3D" (nadya, 2026-12-28), each
+// picture is 3D instead, which can be turned, zoomed and slid (see
+// veinViews, below).
 function drawVeinPictures() {
   const s = latest.veins, kind = domains.kind;
   byId("vein-pictures").hidden = !(s && lattice === "square" && (kind === "box" || kind === "torus"));
   if (byId("vein-pictures").hidden) return;
-  veinPicture(byId("vein-ridges-horizontal"), byId("vein-ridges-horizontal-info"), s.horizontalLines, "H", "horizontal");
-  veinPicture(byId("vein-ridges-vertical"), byId("vein-ridges-vertical-info"), s.verticalLines, "V", "vertical");
+  veinPicture("horizontal", s.horizontalLines, "H");
+  veinPicture("vertical", s.verticalLines, "V");
 }
 
-// One vein height picture, from the lines of sides "sides" (veinLines,
-// in the chain file), and the line under it ("info"). "letter" is "H"
-// or "V", "word" "horizontal" or "vertical".
-function veinPicture(canvas, info, sides, letter, word) {
-  const rows = veinHeights(sides);
-  ridgelines(canvas, rows, RIDGE_LOOK);
+// One vein height picture, flat or 3D, from the lines of sides "sides"
+// (veinLines, in the chain file), and the line under it. "word" is
+// "horizontal" or "vertical", "letter" "H" or "V". In full screen
+// (js/sim-page.js) the flat picture is as tall as the popup.
+function veinPicture(word, sides, letter) {
+  const rows = veinHeights(sides), canvas = byId("vein-ridges-" + word), info = byId("vein-ridges-" + word + "-info");
+  if (showing3DVeins()) drawVeinRidges3D(veinViews[word], sides, rows, word === "horizontal");
+  else ridgelines(canvas, rows, RIDGE_LOOK, poppedPicture === canvas.parentElement ? canvas.parentElement.clientHeight : 0);
   let highest = 0;
   for (const row of rows) for (const h of row) highest = Math.max(highest, h);
   info.textContent = sides.lines.toLocaleString() + " " + word + " lines of " + sides.along.toLocaleString() +
@@ -558,6 +565,66 @@ function veinHeights(sides) {
     rows.push(row);
   }
   return rows;
+}
+
+// THE VEIN HEIGHTS IN 3D (nadya, 2026-12-28): a 3D view after each flat
+// picture (make3D, js/sim-page.js, which loads the 3D code js/sim-3d.js
+// and the library three.js the first time 3D is picked), shown instead
+// of it while "View: 3D" is picked. Drag to turn it, the mouse wheel or
+// a pinch to zoom, right-drag or two fingers to slide. Each ridge stands
+// over its own line of the packing, a height of 1 drawn one cell tall
+// (times the Heights slider), with a dark curtain under it (drawRidges,
+// js/sim-3d.js). H's view starts from below the packing (the south), so
+// the bottom line is in front, as in the flat picture; V's from its left
+// side (the west), the leftmost line in front.
+let veinStretch = 1;   // the Heights slider: 2 = twice as tall
+const veinViews = { horizontal: veinView("vein-ridges-horizontal", [0, 1]), vertical: veinView("vein-ridges-vertical", [1, 0]) };
+
+// The 3D view after the canvas "id", looking toward "toward" ([x, y] on
+// the floor) at the start and after "Reset view".
+function veinView(id, toward) {
+  const three = make3D(byId(id), VEIN_3D_HEIGHT, {
+    ready: function () { lookToward(); drawSoon(); },
+    failed: function () { byId("vein-view-flat").checked = true; showVeinView(); },
+    reset: lookToward,
+  });
+  function lookToward() { three.code.resetCamera(three.view, toward); }
+  return three;
+}
+
+// Is "View: 3D" picked under the vein heights?
+function showing3DVeins() { return checked("vein-view") === "3d"; }
+
+// Show the flat vein pictures, or the 3D ones and their options.
+function showVeinView() {
+  const on = showing3DVeins();
+  for (const word of ["horizontal", "vertical"]) {
+    byId("vein-ridges-" + word).hidden = on;
+    veinViews[word].show(on);
+  }
+  byId("vein-3d-options").hidden = !on;
+  drawSoon();
+}
+
+// One vein picture in 3D ("three", from veinView), from the lines of
+// sides "sides" and their heights "rows" (veinHeights); "across": are
+// they horizontal lines? Line i of horizontal lines is at height
+// y + i + 1/2 (between rows y + i and y + i + 1, with [x, y] =
+// sides.start), and its side t (from 1) ends at x + t - 1/2, so the
+// ridge runs from x - 1/2 to x + along - 1/2. Vertical lines are the
+// same with x and y swapped.
+function drawVeinRidges3D(three, sides, rows, across) {
+  if (!three.view) return;   // (still loading)
+  const [x, y] = sides.start, along = sides.along;
+  const lines = rows.map(function (heights, i) {
+    return across ? { from: [x - 0.5, y + i + 0.5], to: [x + along - 0.5, y + i + 0.5], heights: heights }
+                  : { from: [x + i + 0.5, y - 0.5], to: [x + i + 0.5, y + along - 0.5], heights: heights };
+  });
+  three.code.drawRidges(three.view, {
+    lines: lines, floor: { xmin: domain.xmin, xmax: domain.xmax, ymin: domain.ymin, ymax: domain.ymax },
+    color: hexToRGB(RIDGE_LOOK.line), curtain: hexToRGB(RIDGE_LOOK.background), ground: hexToRGB(RIDGE_LOOK.ground),
+    background: hexToRGB(RIDGE_LOOK.background), stretch: veinStretch,
+  });
 }
 
 // How many things there are of each size, as bars: counts[k] is how many
@@ -914,6 +981,10 @@ const showRadius = connectSliderAndBox("radius-slider", "set-radius", function (
 byId("set-limit").addEventListener("change", sendMoveSettings);
 byId("show-disk").addEventListener("change", drawSoon);
 byId("vein-log").addEventListener("change", drawSoon);   // the vein charts' log-log scales
+// The vein heights: View (flat or 3D), and in 3D the Heights slider
+// (connectStretch, js/sim-page.js).
+for (const radio of document.querySelectorAll('input[name="vein-view"]')) radio.addEventListener("change", showVeinView);
+connectStretch(function (value) { veinStretch = value; drawSoon(); });
 byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
 byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type
 

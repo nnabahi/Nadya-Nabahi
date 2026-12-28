@@ -13,6 +13,10 @@
        SURFACES: a colored surface over a grid, like a graph
          z = h(x, y) in Desmos 3D, with balls on some of its points.
          Lattice Path Counting uses it.
+       RIDGES: lines standing over the floor, each climbing and falling
+         over a straight line on the floor, with a dark curtain under
+         it that hides what is behind. Uniform Discrete Tiling's vein
+         heights use it.
        CELLS: cells floating in space, one per cell of the cubic grid
          (cubes) or of any 3D tiling (js/sim-honeycombs.js: polyhedra,
          faces, edges as thin rods, or vertices), or copies of one
@@ -45,6 +49,7 @@
      make3DView(box, height)       a 3D picture inside the element "box"
      drawStacks(view3d, stacks)    a floor with stacks of blocks on it
      drawSurface(view3d, surface)  a surface over a grid, with balls on it
+     drawRidges(view3d, ridges)    lines over the floor, with curtains under them
      drawCells(view3d, cells)      cells in space, and their convex hull
      resetCamera(view3d, toward)   look from the starting angle again
      setHeight(view3d, height)     make the picture taller or shorter (full screen popup)
@@ -694,6 +699,84 @@ export function drawSurface(view3d, surface) {
   floorMesh.instanceMatrix.needsUpdate = floorMesh.instanceColor.needsUpdate = true;
   drawLines(view3d, surface.lines || NO_LINES, surface.lineColor);
   fitWorld(view3d, floor, 1.2 * n, top);   // a little room around the floor
+  render(view3d);
+}
+
+
+/* ---------------------------------------------------------------------
+   Ridges
+   --------------------------------------------------------------------- */
+
+// Draw lines standing over the floor, each climbing and falling in
+// straight lines over a straight line on the floor, with a curtain
+// hanging under it down to the floor: the ridgeline picture
+// (ridgelines, js/sim-charts.js) in 3D, with each ridge standing over
+// its own line (Uniform Discrete Tiling's vein heights, nadya
+// 2026-12-28). The curtains hide what is behind them, as in the flat
+// picture. "ridges" has:
+//   lines       a list of { from: [x, y], to: [x, y], heights: [...] }:
+//               a line on the floor from "from" to "to", and the heights
+//               over evenly spaced points along it, heights[0] over
+//               "from" and the last one over "to"
+//   floor       the floor { xmin, xmax, ymin, ymax }, in cells
+//   color       the lines' color [r, g, b] (0..255)
+//   curtain     the curtains' color [r, g, b]
+//   ground      the floor's color [r, g, b]
+//   background  the color behind the picture [r, g, b]
+//   stretch     how tall: a height of 1 is drawn one cell tall, times
+//               "stretch"
+// Each piece of a line, from one height to the next, is one straight
+// "segment", and its curtain is the four-cornered piece of wall under
+// it, cut into two triangles.
+export function drawRidges(view3d, ridges) {
+  if (view3d.box.clientWidth && view3d.box.clientWidth !== view3d.width) fitToBox(view3d);   // the box changed size
+  const lift = 0.02;   // the lines and curtains stand a hair above the floor, so they don't flicker into it
+  let count = 0;
+  for (const line of ridges.lines) count += line.heights.length - 1;
+  const ends = new Float32Array(6 * count);         // (x, height, z) of both ends of each segment
+  const corners = new Float32Array(12 * count);     // (x, height, z) of the 4 corners of each curtain piece
+  const triangles = new Uint32Array(6 * count);     // 2 triangles of each curtain piece (3 corner numbers each)
+  let s = 0, tallest = 0;
+  for (const line of ridges.lines) {
+    const h = line.heights, steps = h.length - 1;
+    const dx = (line.to[0] - line.from[0]) / steps, dy = (line.to[1] - line.from[1]) / steps;
+    for (let k = 0; k < steps; k++, s++) {
+      // From (x1, y1) at height h1 to (x2, y2) at height h2 (three.js's
+      // z is minus the floor's y, as everywhere in this file).
+      const x1 = line.from[0] + k * dx, y1 = line.from[1] + k * dy, x2 = x1 + dx, y2 = y1 + dy;
+      const h1 = lift + h[k] * ridges.stretch, h2 = lift + h[k + 1] * ridges.stretch;
+      tallest = Math.max(tallest, h1, h2);
+      ends.set([x1, h1, -y1, x2, h2, -y2], 6 * s);
+      corners.set([x1, lift, -y1, x2, lift, -y2, x2, h2, -y2, x1, h1, -y1], 12 * s);
+      triangles.set([4 * s, 4 * s + 1, 4 * s + 2, 4 * s, 4 * s + 2, 4 * s + 3], 6 * s);
+    }
+  }
+
+  // The curtains: one flat color, with no light (MeshBasicMaterial), seen
+  // from both sides, and pushed a hair back ("polygonOffset") so the
+  // line along each one's top is drawn in front of it.
+  if (!view3d.curtains) {
+    view3d.curtains = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    view3d.curtains.frustumCulled = false;
+    view3d.world.add(view3d.curtains);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(corners, 3));
+  geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
+  view3d.curtains.geometry.dispose();
+  view3d.curtains.geometry = geometry;
+  view3d.curtains.material.color.setRGB(...toThree(ridges.curtain));   // (toThree gives the color as three.js wants it)
+
+  // The lines, and the floor under everything.
+  setPoints(lineSegments(view3d, "ridgeLines", true, ridges.color), ends);
+  const floorMesh = useMesh(view3d, "floor", "cubes", 1);
+  placeFloorBox(floorMesh, ridges.floor, toThree(ridges.ground));
+  floorMesh.instanceMatrix.needsUpdate = floorMesh.instanceColor.needsUpdate = true;
+  view3d.scene.background = new THREE.Color().setRGB(...toThree(ridges.background));
+
+  const f = ridges.floor;
+  fitWorld(view3d, f, 1.1 * Math.max(f.xmax - f.xmin + 1, f.ymax - f.ymin + 1), tallest);   // a little room around the floor
   render(view3d);
 }
 

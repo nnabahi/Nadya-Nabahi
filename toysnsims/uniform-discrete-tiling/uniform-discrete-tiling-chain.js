@@ -1222,10 +1222,13 @@ function tilePacking() {
   // (vertical), and only those with cells on both sides: on a box, the
   // line along its top (or right) edge is left out, as it is all closed;
   // on a torus every line has cells on both sides. Returns
-  // { lines, along, loops, open }: "lines" lines of "along" sides each,
-  // open[i * along + j] = 1 if side j of line i is open, 0 if it is
-  // closed (or has no cell on one side); "loops": does each line go
-  // round the torus?
+  // { lines, along, loops, open, start }: "lines" lines of "along" sides
+  // each, open[i * along + j] = 1 if side j of line i is open, 0 if it
+  // is closed (or has no cell on one side); "loops": does each line go
+  // round the torus?; "start" = [x, y], the cell just below (or left of)
+  // the first side of the first line, for the page's 3D view: line i is
+  // between row y + i and row y + i + 1 (or column x + i and x + i + 1),
+  // and its side j is next to cell x + j (or y + j).
   function veinLines(dx, dy) {
     // On a torus, once round in each direction.
     const x0 = wrapW ? domain.wrap.xmin : xmin, width = wrapW || boxWidth;
@@ -1239,7 +1242,7 @@ function tilePacking() {
         open[i * along + j] = splitsTiles(cellAt(domain, x, y), cellAt(domain, x + dx, y + dy)) ? 1 : 0;
       }
     }
-    return { lines: lines, along: along, loops: dx ? wrapH > 0 : wrapW > 0, open: open };
+    return { lines: lines, along: along, loops: dx ? wrapH > 0 : wrapW > 0, open: open, start: [x0, y0] };
   }
 
   // How many veins there are of each length k (list[k]) on the lines of
