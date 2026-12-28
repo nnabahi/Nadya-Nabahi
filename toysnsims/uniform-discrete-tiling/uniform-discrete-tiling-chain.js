@@ -196,12 +196,12 @@ function tilePacking() {
 
   // The placements, numbered 0 .. P-1. Placement p covers the cells
   // plCell[plStart[p]] .. plCell[plStart[p + 1] - 1], has orientation
-  // plOrient[p] and its lower-left cell is plAnchor[p]; plClass[p] is its
-  // class (2*o + the checkerboard color of that cell, see the heat map).
+  // plOrient[p] and its lower-left cell is plAnchor[p], at x = plAnchorX[p],
+  // y = plAnchorY[p] (square cells only, for the colors: section 7).
   // cellPl[cellPlStart[v]] .. cellPl[cellPlStart[v + 1] - 1] are the
   // placements that cover cell v. (Lists cut into pieces like this are the
   // same trick as the neighbor lists in sim-domains.js.)
-  let P = 0, plStart, plCell, plOrient, plAnchor, plClass, cellPlStart, cellPl;
+  let P = 0, plStart, plCell, plOrient, plAnchor, plAnchorX, plAnchorY, cellPlStart, cellPl;
   let plByAnchor = new Map();   // orientation and lower-left cell -> placement
 
   // The packing.
@@ -218,17 +218,24 @@ function tilePacking() {
   let lastDisk = null;        // the last move's disk { x, y, r }, for drawing
 
   // The heat map (section 5): for every cell, how long it has spent in
-  // each "class": 2*o + parity for a tile of orientation o (parity = which
-  // checkerboard color its lower-left cell has), or the last class for
-  // empty. Times are counted in moves.
-  let classes = 1, heatTime = null, heatSince = null, cellClass = null;
+  // each "class": the colors of one "Color by" choice (section 7; the
+  // page's choice, or "direction and checkerboard" if none is given), and
+  // last, empty. plHeat[p] is placement p's class. heatFor is the key of
+  // those colors (colorScheme, section 7). Times are counted in moves.
+  // heatTime[v * classes + c] is how long cell v spent in class c until
+  // heatSince[v], and cellClass[v] its class since then. A heat map
+  // would need n * classes numbers, so on a big domain with many colors
+  // there is none (heatTime is null): see MOST_HEAT.
+  const MOST_HEAT = 1 << 23;  // the most numbers the heat map keeps: 8,388,608 (64 MB), e.g. 33 colors on a 500 x 500 box
+  let classes = 1, heatTime = null, heatSince = null, cellClass = null, plHeat = null, heatFor = null;
   let startMoves = 0;         // the move count when the heat map was last reset
 
   // Read the settings and list all placements. Returns an error message,
   // or "" if all is well. "s" has: domain, tiles ([{w, h, weight}, ...],
   // weight optional, 1 if left out), rotations, gaps, meanRadius,
-  // sizeLimit, workLimit, seed, and, for the check page only,
-  // touchChecks and randomFunction.
+  // sizeLimit, workLimit, seed, colorBy and period (the colors of the heat
+  // map, section 7; "checker" if left out), and, for the check page
+  // only, touchChecks and randomFunction.
   function setup(s) {
     gaps = !!s.gaps;
     touchChecks = s.touchChecks !== false;
@@ -248,19 +255,19 @@ function tilePacking() {
     widest = onTiling ? widestCell(d.tiling) : 0;
 
     // Orientations: each tile, and with rotations also the tile turned a
-    // quarter turn. The same size twice is kept once (a 2x2 turned is
-    // still a 2x2), otherwise one picture would count as two packings.
+    // quarter turn, unless that is the same (a 2x2 turned is still a 2x2,
+    // and keeping it twice would count one picture as two packings). Two
+    // tiles given with the same size are two TYPES of tile (nadya,
+    // 2026-12-28), each with its own weight: a packing then also says
+    // which type each tile is, and the colors tell them apart.
     // A tile of weight 0 is left out (see WEIGHTS at the top).
     orientW = []; orientH = []; orientTile = []; orientLogWeight = [];
     tilesGiven = s.tiles.length;
-    const seenSizes = new Set();
     s.tiles.forEach(function (t, k) {
       const weight = (t.weight === undefined) ? 1 : t.weight;
       if (!(weight > 0)) return;
-      const sizes = s.rotations ? [[t.w, t.h], [t.h, t.w]] : [[t.w, t.h]];
+      const sizes = s.rotations && t.w !== t.h ? [[t.w, t.h], [t.h, t.w]] : [[t.w, t.h]];
       for (const [w, h] of sizes) {
-        if (seenSizes.has(w + "x" + h)) continue;
-        seenSizes.add(w + "x" + h);
         orientW.push(w); orientH.push(h); orientTile.push(k); orientLogWeight.push(Math.log(weight));
       }
     });
@@ -285,11 +292,8 @@ function tilePacking() {
     emptyCount = n;
     moves = changed = skipped = regionTotal = choicesTotal = 0;
     lastDisk = null;
-    classes = 2 * orientW.length + 1;
-    heatTime = new Float64Array(n * classes);
-    heatSince = new Float64Array(n);
-    cellClass = new Int32Array(n).fill(classes - 1);
-    startMoves = 0;
+    heatFor = null;
+    useHeatColors(s.colorBy || "checker", s.period || { x: 2, y: 2 });
     makeScratch();
 
     // Like a failed start (section 4): the message, and the empty packing
@@ -334,16 +338,19 @@ function tilePacking() {
 
   // Keep the placements listed: placement p covers the cells
   // cells[starts[p]] .. cells[starts[p + 1] - 1], with orientation
-  // orients[p] and lower-left cell anchors[p]. Work out each one's
-  // class, and the placements covering each cell.
+  // orients[p] and lower-left cell anchors[p]. Work out where each
+  // lower-left cell is, and the placements covering each cell.
   function keepPlacements(starts, cells, orients, anchors) {
     P = orients.length;
     plStart = Int32Array.from(starts);
     plCell = Int32Array.from(cells);
     plOrient = Int32Array.from(orients);
     plAnchor = Int32Array.from(anchors);
-    plClass = new Int32Array(P);
-    for (let p = 0; p < P; p++) plClass[p] = 2 * plOrient[p] + checkerOf(plAnchor[p]);
+    plAnchorX = new Int32Array(P);
+    plAnchorY = new Int32Array(P);
+    if (!onTiling) {
+      for (let p = 0; p < P; p++) { plAnchorX[p] = X[plAnchor[p]]; plAnchorY[p] = Y[plAnchor[p]]; }
+    }
 
     // The placements covering each cell.
     const lists = [];
@@ -360,12 +367,6 @@ function tilePacking() {
     cellPlStart[n] = all.length;
     cellPl = Int32Array.from(all);
   }
-
-  // The checkerboard color of cell v, 0 or 1: (x + y) mod 2 on squares.
-  // A tiling's cells all get 0: hexagons have no checkerboard, and on
-  // triangles the two cells of a pair always have different colors, so
-  // its direction says it all.
-  function checkerOf(v) { return onTiling ? 0 : (((X[v] + Y[v]) % 2) + 2) % 2; }
 
   // Triangles and hexagons: a placement for every pair of neighbors v, w
   // (each pair once), its first cell the one with the smaller number and
@@ -419,6 +420,7 @@ function tilePacking() {
   // Change who covers cell v, keeping the heat map's clock right.
   function setOwner(v, p) {
     owner[v] = p;
+    if (!heatTime) return;    // no heat map (MOST_HEAT, section 1)
     const newClass = classOf(p);
     if (newClass !== cellClass[v]) {
       heatTime[v * classes + cellClass[v]] += moves - heatSince[v];
@@ -426,7 +428,7 @@ function tilePacking() {
       cellClass[v] = newClass;
     }
   }
-  function classOf(p) { return p < 0 ? classes - 1 : plClass[p]; }
+  function classOf(p) { return p < 0 ? classes - 1 : plHeat[p]; }
 
 
   /* ===================================================================
@@ -1017,8 +1019,10 @@ function tilePacking() {
   }
 
   // The heat map: heat[v * classes + c] = fraction of the moves since the
-  // last reset that cell v spent in class c (see section 1).
+  // last reset that cell v spent in class c (see section 1); null if there
+  // is none.
   function heat() {
+    if (!heatTime) return null;
     const h = new Float64Array(n * classes);
     const total = Math.max(moves - startMoves, 1);
     for (let v = 0; v < n; v++) {
@@ -1032,8 +1036,28 @@ function tilePacking() {
   // Start the heat map's averages again from now (e.g. after the chain
   // has had time to forget its starting packing).
   function resetHeat() {
+    if (!heatTime) return;
     heatTime.fill(0);
     heatSince.fill(moves);
+    startMoves = moves;
+  }
+
+  // Make the heat map count in the colors of the "Color by" choice "by"
+  // (with the periods "period" = { x, y } for "period"; colorScheme,
+  // section 7), if it doesn't already: from now on, each cell starting in
+  // the color of the tile on it now. With more numbers to keep than
+  // MOST_HEAT (section 1), there is no heat map.
+  function useHeatColors(by, period) {
+    const scheme = colorScheme(by, api.placements(), tilesGiven, period);
+    if (scheme.key === heatFor) return;
+    heatFor = scheme.key;
+    classes = scheme.count + 1;
+    plHeat = new Int32Array(P);
+    for (let p = 0; p < P; p++) plHeat[p] = scheme.of(p);
+    heatTime = n * classes <= MOST_HEAT ? new Float64Array(n * classes) : null;
+    heatSince = new Float64Array(n).fill(moves);
+    cellClass = new Int32Array(n);
+    for (let v = 0; v < n; v++) cellClass[v] = classOf(owner[v]);
     startMoves = moves;
   }
 
@@ -1280,7 +1304,7 @@ function tilePacking() {
   // (colorScheme and cellColors, section 7).
   function tileColors() {
     const pl = api.placements();
-    return cellColors(owner, pl, colorScheme("tile", pl, tilesGiven));
+    return cellColors(owner, colorScheme("tile", pl, tilesGiven));
   }
 
   // THE ORIGIN: the cell whose middle is nearest the middle of the box
@@ -1313,7 +1337,8 @@ function tilePacking() {
     clusterSizes: clusterSizes,
     owner: function () { return owner; },
     placements: function () {
-      return { count: P, start: plStart, cell: plCell, orient: plOrient, anchor: plAnchor, tileClass: plClass,
+      return { count: P, start: plStart, cell: plCell, orient: plOrient, anchor: plAnchor,
+               anchorX: plAnchorX, anchorY: plAnchorY, squares: !onTiling,
                orientW: orientW, orientH: orientH, orientTile: orientTile };
     },
   };
@@ -1323,7 +1348,10 @@ function tilePacking() {
   let error = "";            // the setup's message ("" if all is well)
   let newRun = false;        // has the page still to get this run's placements?
   let trace = null;          // the run so far, for the charts (keepSample, js/sim-worker.js)
-  const COLOR_BY = ["tile", "direction", "checker"];   // the "Color by" choices (section 7)
+  const COLOR_BY = ["tile", "direction", "checker"];   // the "Color by" choices kept for the whole run (section 7)
+  let colorBy = "checker";   // the page's "Color by" choice (section 7)
+  let period = null;         // and its periods { x, y } for "period"
+  let periodTrace = null;    // the clusters of "period" (null unless it is picked), since it was picked or the periods changed
   const subRecount = newRecount();       // when to count the sub-rectangles again
   const clusterRecount = newRecount();   // when to count the cluster sizes again
 
@@ -1359,23 +1387,45 @@ function tilePacking() {
 
   // A sample for the charts, after each move: the share of the cells
   // each tile covers, and the empty cells' share; and the clusters of
-  // each color in every "Color by" choice (section 7), counted only
-  // when a sample is due (countPieces, js/sim-domains.js), so the
+  // each color in the "Color by" choices of COLOR_BY (section 7), counted
+  // only when a sample is due (countPieces, js/sim-domains.js), so the
   // clusters chart shows the whole run whichever is picked; and the size
   // of the origin's cluster of each tile type (originSizes, section 5),
   // so its chart shows the whole run whichever tile type is picked.
+  // The clusters of "period" have as many colors as the periods give, so
+  // they are kept apart (periodTrace), only while it is picked.
   function takeSample() {
     keepSample(trace, moves, function () {
       const cover = coverCounts();
       const values = { shares: cover.cells.concat([cover.empty]).map(function (k) { return k / n; }) };
       const pl = api.placements();
       for (const by of COLOR_BY) {
-        const scheme = colorScheme(by, pl, tilesGiven), colors = cellColors(owner, pl, scheme);
+        const scheme = colorScheme(by, pl, tilesGiven), colors = cellColors(owner, scheme);
         values[by] = countPieces(domain, colors, scheme.count);
         if (by === "tile") values.origin = originSizes(colors);
       }
       return values;
     });
+    if (periodTrace) {
+      keepSample(periodTrace, moves, function () {
+        const scheme = colorScheme("period", api.placements(), tilesGiven, period);
+        return { clusters: countPieces(domain, cellColors(owner, scheme), scheme.count) };
+      });
+    }
+  }
+
+  // The page's "Color by" choice "by" and periods "newPeriod": the heat
+  // map counts in their colors from now on (useHeatColors, section 5), and
+  // the clusters of "period" are kept from now on, while it is picked
+  // (counted again from the start whenever it is picked or the periods
+  // change). "fresh" (a new run): start them all from now.
+  function useColors(by, newPeriod, fresh) {
+    const samePeriod = !fresh && period && newPeriod.x === period.x && newPeriod.y === period.y;
+    const keepPeriodTrace = by === "period" && colorBy === "period" && samePeriod;
+    colorBy = by;
+    period = newPeriod;
+    useHeatColors(by, period);
+    if (!keepPeriodTrace) periodTrace = by === "period" ? newTrace() : null;
   }
   function oneStep(at) {
     oneMove(at);
@@ -1386,6 +1436,7 @@ function tilePacking() {
   // js/sim-worker.js), one step being one move. Its own messages:
   //   setup      start a new run (all of setup()'s settings, and heat:
   //              whether to send the heat map)
+  //   colors     by and period: a new "Color by" choice, or new periods
   //   click      one move with the disk centered at the clicked cell { x, y }
   //   settings   a new meanRadius and sizeLimit, without restarting (they
   //              change how fast the chain mixes, not where it ends up)
@@ -1400,6 +1451,7 @@ function tilePacking() {
       subRecount.reset();
       clusterRecount.reset();
       trace = newTrace();
+      useColors(message.colorBy, message.period, true);
       takeSample();
     },
     steps: oneStep, report: report,
@@ -1411,16 +1463,21 @@ function tilePacking() {
       },
       weights: function (message) { setWeights(message.weights); },
       heat: function (message) { sendHeat = message.on; },
+      colors: function (message) {
+        useColors(message.by, message.period, false);
+        takeSample();
+      },
       resetHeat: resetHeat,
     },
   });
 
   // Send the packing (who covers each cell), the numbers and the run so
   // far to the page, and in a run's first report its placements and the
-  // setup's message. The sub-rectangles (square cells
-  // only) and the cluster sizes are counted again only when their
-  // recount is due (newRecount, above); the page keeps the last count it
-  // got. The seams (square cells, gaps off only) are quick to count, so
+  // setup's message. The heat map, when the page wants it, comes with the
+  // key of its colors (heatFor), or heatTooBig if there is none. The
+  // sub-rectangles (square cells only) and the cluster sizes are counted
+  // again only when their recount is due (newRecount, above); the page
+  // keeps the last count it got. The seams (square cells, gaps off only) are quick to count, so
   // every report has them.
   function report(send) {
     const copy = owner.slice();
@@ -1428,13 +1485,23 @@ function tilePacking() {
                       traceShares: Float64Array.from(trace.lists.shares), traceClusters: {},
                       traceOrigin: Int32Array.from(trace.lists.origin) };
     for (const by of COLOR_BY) message.traceClusters[by] = Int32Array.from(trace.lists[by]);
+    if (periodTrace) {
+      message.periodTimes = Float64Array.from(periodTrace.times);
+      message.traceClusters.period = Int32Array.from(periodTrace.lists.clusters);
+      message.periodFor = colorScheme("period", api.placements(), tilesGiven, period).key;
+    }
     const handOver = [copy.buffer];   // handed over instead of copied again
     if (newRun) {
       message.placements = api.placements();
       message.error = error;
       newRun = false;
     }
-    if (sendHeat) { message.heat = heat(); handOver.push(message.heat.buffer); }
+    if (sendHeat) {
+      message.heat = heat();
+      message.heatFor = heatFor;
+      message.heatTooBig = !message.heat;
+      if (message.heat) handOver.push(message.heat.buffer);
+    }
     if (!onTiling && !gaps) message.seams = seams();
     if (!onTiling && subRecount.due()) {
       message.subRectangles = subRecount.run(subRectangles) || { tooMany: true };
@@ -1450,32 +1517,70 @@ function tilePacking() {
    7. THE COLORS
    ---------------------------------------------------------------------
    Shared by the page (to draw) and the worker (to count the clusters
-   for the chart), so they are outside tilePacking(). Every covered
-   cell is in a "class": the class of the placement p covering it,
-   pl.tileClass[p] = 2*o + parity for a tile of orientation o, where
-   parity is the checkerboard color of the tile's lower-left cell. The
-   "Color by" menu says how classes are colored: by tile ("tile"), by
-   orientation ("direction"), or by orientation and checkerboard
-   together ("checker": the 4 colors of the arctic circle pictures, for
-   dominoes). A CLUSTER is a connected piece of the covered cells of one
-   color (gaps are in no cluster).
+   for the chart, and for the heat map), so they are outside
+   tilePacking(). The "Color by" menu says how each tile is colored:
+     "tile"       by its tile type;
+     "direction"  by its orientation (a tile and its turned copy differ);
+     "checker"    by its orientation and the checkerboard color of its
+                  lower-left cell (x, y): (x + y) mod 2. For dominoes
+                  these are the 4 colors of the arctic circle pictures;
+     "period"     by its orientation and where its lower-left cell (x, y)
+                  sits in a pattern repeating every a cells across and
+                  every b cells up: (x mod a, y mod b), a * b colors for
+                  each orientation, with the periods a and b picked on
+                  the page (nadya, 2026-12-28). With a = b = s, the s x s
+                  squares of one color sit on one of the s^2
+                  "sublattices", as in the hard-square lattice gas
+                  (Ramola & Dhar, Phys. Rev. E 86, 031135, 2012, for
+                  2 x 2 squares and their 4 sublattices).
+   In the last two, a 1x1 tile keeps one color (nadya, 2026-12-28: 1x1
+   tiles colored by where they are would only ever show the pattern
+   itself), and on triangles and hexagons there is no pattern (hexagons
+   have no checkerboard, and on triangles the two cells of a pair always
+   have different colors, so its direction says it all): there they are
+   "direction". A CLUSTER is a connected piece of the covered cells of
+   one color (gaps are in no cluster).
    ===================================================================== */
 
 // The colors of a "Color by" choice, for the placements "pl" (from
-// tilePacking's placements()) of a list of tileCount tiles: how many
-// colors there are, and which one class c gets (of(c), 0 .. count-1).
-function colorScheme(by, pl, tileCount) {
+// tilePacking's placements()) of a list of tileCount tiles, with the
+// periods "period" = { x, y } (used by "period" only): how many colors
+// there are, which one placement p gets (of(p), 0 .. count-1), and their
+// "key", a name that is the same exactly when the colors are (for
+// "period", it says the periods).
+function colorScheme(by, pl, tileCount, period) {
   const orientations = pl.orientW.length;
-  if (by === "tile") return { count: tileCount, of: function (c) { return pl.orientTile[Math.floor(c / 2)]; } };
-  if (by === "direction") return { count: orientations, of: function (c) { return Math.floor(c / 2); } };
-  return { count: 2 * orientations, of: function (c) { return c; } };
+  if (by === "tile") return { key: by, count: tileCount, of: function (p) { return pl.orientTile[pl.orient[p]]; } };
+  if (by === "direction") return { key: by, count: orientations, of: function (p) { return pl.orient[p]; } };
+
+  // "checker" and "period": each orientation gets "shades" colors (or
+  // one, see above), the first of them being first[o]; shadeOf(p) picks
+  // one from where placement p's lower-left cell is (wrapNumber, in
+  // js/sim-domains.js, is the remainder, also for negative x or y).
+  const checker = by === "checker";
+  const shades = checker ? 2 : period.x * period.y;
+  const shadeOf = checker
+    ? function (p) { return wrapNumber(pl.anchorX[p] + pl.anchorY[p], 2); }
+    : function (p) { return wrapNumber(pl.anchorX[p], period.x) + period.x * wrapNumber(pl.anchorY[p], period.y); };
+  const shaded = [], first = [];
+  let count = 0;
+  for (let o = 0; o < orientations; o++) {
+    shaded.push(pl.squares && pl.orientW[o] * pl.orientH[o] > 1);
+    first.push(count);
+    count += shaded[o] ? shades : 1;
+  }
+  return {
+    key: checker ? by : by + " " + period.x + " x " + period.y,
+    count: count,
+    of: function (p) { const o = pl.orient[p]; return shaded[o] ? first[o] + shadeOf(p) : first[o]; },
+  };
 }
 
 // Each cell's color number in a scheme (-1 for an empty cell), for
 // finding the clusters. owner[v] is the placement covering cell v (-1:
 // none).
-function cellColors(owner, pl, scheme) {
+function cellColors(owner, scheme) {
   const colors = new Int32Array(owner.length);
-  for (let v = 0; v < owner.length; v++) colors[v] = owner[v] < 0 ? -1 : scheme.of(pl.tileClass[owner[v]]);
+  for (let v = 0; v < owner.length; v++) colors[v] = owner[v] < 0 ? -1 : scheme.of(owner[v]);
   return colors;
 }

@@ -323,7 +323,9 @@ byId("count-8").addEventListener("click", function () {
 
 // The four domino colors (placeholders): [horizontal, parity 0],
 // [horizontal, parity 1], [vertical, parity 0], [vertical, parity 1],
-// matching the chain's classes 0..3 (orientation 0 is the 2x1 domino).
+// matching the colors 0..3 of "direction and checkerboard" (colorScheme,
+// section 7 of the chain file), which the chain's heat map counts in
+// when it isn't told other colors (orientation 0 is the 2x1 domino).
 const ARCTIC_COLORS = [[214, 69, 65], [240, 190, 50], [60, 110, 200], [70, 160, 90]];
 
 let arctic = null;   // { chain, domain, order, timer }
@@ -371,7 +373,7 @@ function drawArctic() {
   const heat = showAverage ? arctic.chain.heat() : null;
   const owner = arctic.chain.owner();
   const pl = arctic.chain.placements();
-  const classes = 2 * pl.orientW.length + 1;
+  const classes = colorScheme("checker", pl, 1).count + 1;   // the heat map's classes: the 4 colors, and empty
   for (let v = 0; v < d.n; v++) {
     let rgb = [0, 0, 0];
     if (showAverage) {

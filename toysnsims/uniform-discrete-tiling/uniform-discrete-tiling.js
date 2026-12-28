@@ -41,8 +41,9 @@
 
 // The default domain (a 24 x 24 box: 24 x 24 squares, or 24 x 24 side
 // lengths of triangles or hexagons), Aztec diamond order, side of the
-// hexagon of triangles, mean radius, refill limit and seed.
-const DEFAULTS = { width: 24, height: 24, order: 20, side: 12, radius: 1.5, limit: 10000, seed: "1" };
+// hexagon of triangles, mean radius, refill limit, seed, and the periods
+// of "Color by: direction and position" (section 4).
+const DEFAULTS = { width: 24, height: 24, order: 20, side: 12, radius: 1.5, limit: 10000, seed: "1", period: 3 };
 
 // The tile presets: lists of [width, height].
 const PRESETS = {
@@ -58,6 +59,7 @@ const MAX_SIDE_HEXAGON = 60;      // the biggest hexagon of triangles (21,600 ce
 const MAX_LAMBDA_SLIDER = 5;      // the lambda sliders go from -5 to 5 (weights e^-5 = 0.0067 to e^5 = 148)
 const MAX_LAMBDA = 100;           // the lambda boxes take any number from -100 to 100 (beyond, e^lambda overflows)
 const MAX_TILE_SIDE = 20;         // tiles at most 20 x 20
+const MAX_PERIOD = 20;            // the periods of "Color by: direction and position" go up to 20
 const WORK_LIMIT = 200000;        // search steps per move before it is skipped (see the chain)
 const MAX_PICTURE_HEIGHT = 600;   // in screen pixels
 const DISK = "#d0312d";           // the outline of the last move's disk
@@ -102,7 +104,7 @@ function showingAverage() { return checked("show") === "average"; }
    ===================================================================== */
 const sim = runInWorker(tilePacking, [wrap, cellAt, blockStart, middleAt, cornersAt, cornersOf, cellMiddle, cellMiddles,
                                       widestCell, blocksNear, tilingCell, pointInPolygon, countPieces, findRegions,
-                                      spreadRegion, newTrace, keepSample, colorScheme, cellColors], function (message) {
+                                      spreadRegion, newTrace, keepSample, wrapNumber, colorScheme, cellColors], function (message) {
   if (message.placements) {    // a new run's first report
     placements = message.placements;
     showMessage(message.error);
@@ -126,6 +128,7 @@ function restart() {
     rotations: byId("rotations").checked, gaps: byId("gaps").checked,
     meanRadius: Number(byId("set-radius").value), sizeLimit: readWhole("set-limit", 1, 1e9, DEFAULTS.limit),
     workLimit: WORK_LIMIT, seed: byId("seed").value, heat: showingAverage(),
+    colorBy: byId("color-by").value, period: shownPeriod(),
   });
 }
 
@@ -136,6 +139,12 @@ function sendMoveSettings() {
     type: "settings", meanRadius: Number(byId("set-radius").value),
     sizeLimit: readWhole("set-limit", 1, 1e9, DEFAULTS.limit),
   });
+}
+
+// A new "Color by" choice or new periods (section 4): the chain's heat
+// map, for "Average over time", counts in the new colors from now on.
+function sendColors() {
+  sim.send({ type: "colors", by: byId("color-by").value, period: shownPeriod() });
 }
 
 // New weights while it runs: the chain carries on with them, like a
@@ -153,28 +162,46 @@ const player = connectPlay(sim, SPEEDS, DEFAULT_SPEED, "move", "moves", restart)
 /* =====================================================================
    4. COLORS
    ---------------------------------------------------------------------
-   The chain sorts every covered cell into a "class", and the "Color by"
-   menu says how classes are colored (colorScheme and cellColors, in
-   section 7 of uniform-discrete-tiling-chain.js, which also says what
-   the classes and the CLUSTERS are). The last class is "empty". The
-   colors are the old site's (defaultColor in js/sim-colors.js).
+   The "Color by" menu says how each tile is colored (colorScheme and
+   cellColors, in section 7 of uniform-discrete-tiling-chain.js, which
+   also says what the CLUSTERS are). For "direction and position", two
+   more sliders pick the periods across and up. The colors are the old
+   site's (defaultColor in js/sim-colors.js); empty cells are NO_COLOR.
    ===================================================================== */
 
-// The colors of the "Color by" choice picked.
-function shownScheme() { return colorScheme(byId("color-by").value, placements, tiles.length); }
+// The periods picked for "direction and position": { x, y }.
+function shownPeriod() {
+  return { x: readWhole("set-period-x", 1, MAX_PERIOD, DEFAULTS.period),
+           y: readWhole("set-period-y", 1, MAX_PERIOD, DEFAULTS.period) };
+}
 
-// Each class's color, as [red, green, blue].
-function classColors() {
-  const scheme = shownScheme();
-  const colors = [];
-  for (let c = 0; c < 2 * placements.orientW.length; c++) colors.push(defaultColor(scheme.of(c), scheme.count));
-  colors.push(NO_COLOR);   // empty cells (js/sim-colors.js)
+// The colors of the "Color by" choice picked.
+function shownScheme() { return colorScheme(byId("color-by").value, placements, tiles.length, shownPeriod()); }
+
+// Pick a "Color by" choice. showColorChoices: the period sliders show
+// only for "direction and position", and that choice only on square
+// cells.
+function setColorBy(by) {
+  byId("color-by").value = by;
+  showColorChoices();
+}
+function showColorChoices() {
+  const choice = byId("period-choice");
+  choice.hidden = choice.disabled = lattice !== "square";
+  byId("period-rows").hidden = byId("color-by").value !== "period";
+}
+
+// Each color of a scheme as [red, green, blue], and last the empty
+// cells' color.
+function schemeRGB(scheme) {
+  const colors = defaultColors(scheme.count);
+  colors.push(NO_COLOR);   // (js/sim-colors.js)
   return colors.map(hexToRGB);
 }
 
-// The class of the cell covered by placement p (-1 = empty, the last of
-// the "classes" classes).
-function classOf(p, classes) { return p < 0 ? classes - 1 : placements.tileClass[p]; }
+// The color [red, green, blue] of a cell covered by placement p (-1:
+// empty), "rgb" being schemeRGB(scheme).
+function tileRGB(p, scheme, rgb) { return rgb[p < 0 ? scheme.count : scheme.of(p)]; }
 
 
 /* =====================================================================
@@ -186,16 +213,19 @@ function classOf(p, classes) { return p < 0 ? classes - 1 : placements.tileClass
    it wraps around, and zoomed out it shows several times.
 
    The squares are painted by paintCells (js/sim-view.js), as in the
-   other sims, each in its tile's class color. When cells are big
+   other sims, each in its tile's color. When cells are big
    enough on screen (zoomed in, or a small domain), a dark line goes
    along every side where two different tiles meet (an empty cell counts
    as different), or where the domain ends. 1x1 tiles of one color side
    by side are melded into one piece, with no lines inside it
    (drawnTiles, below). Then the last move's disk is drawn on top.
 
-   "Average over time" colors each cell by mixing the class colors, each
-   weighted by the share of the time the cell spent in that class (the
-   chain's heat map), with no lines.
+   "Average over time" colors each cell by mixing the colors, each
+   weighted by the share of the time the cell spent in that color (the
+   chain's heat map), with no lines. The chain keeps that time in the
+   colors picked, so a new "Color by" choice or new periods start the
+   average again; and with too many colors on a big domain it keeps
+   none, and the picture is the packing now.
 
    A highlighted cluster (section 6) stands out in "The packing now":
    every tile outside it fades (js/sim-highlight.js).
@@ -214,9 +244,12 @@ const view = makeView(simCanvas, drawSoon, 0, SMALLEST_BORDERED_CELL);
 function drawPacking() {
   if (!domain || !latest || !placements || simCanvas.hidden) return;
   const d = domain, owner = latest.owner;
-  const average = showingAverage() && latest.heat;
-  const colors = classColors(), classes = colors.length;
-  const shownColors = cellColors(owner, placements, shownScheme());   // each cell's color number as shown
+  const scheme = shownScheme(), rgb = schemeRGB(scheme), classes = rgb.length;   // (the heat map's classes: the colors, and empty)
+  const shownColors = cellColors(owner, scheme);   // each cell's color number as shown
+  // The heat map in these colors (right after they change, the chain's
+  // next report brings it).
+  const average = showingAverage() && latest.heat && latest.heatFor === scheme.key;
+  byId("average-info").hidden = !(showingAverage() && latest.heatTooBig);
   findHighlight(highlight, d, shownColors);
   showHighlightInfo();
 
@@ -224,34 +257,34 @@ function drawPacking() {
   const pen = fitPicture(view, d, MAX_PICTURE_HEIGHT);
   const outside = hexToRGB(OUTSIDE_CELLS);
 
-  // The mix of the class colors for "Average over time".
+  // The mix of the colors for "Average over time".
   const averageRGB = function (v) {
-    const rgb = [0, 0, 0];
+    const mix = [0, 0, 0];
     for (let c = 0; c < classes; c++) {
       const share = latest.heat[v * classes + c];
-      for (let k = 0; k < 3; k++) rgb[k] += share * colors[c][k];
+      for (let k = 0; k < 3; k++) mix[k] += share * rgb[c][k];
     }
-    return rgb;
+    return mix;
   };
 
   if (d.lattice) {
     // 2-3. Triangles or hexagons: each cell drawn as its shape
     //    (paintLattice, js/sim-view.js), with the lines around the tiles.
-    const css = function (rgb) { return "rgb(" + rgb.map(Math.round).join(",") + ")"; };
+    const css = function (color) { return "rgb(" + color.map(Math.round).join(",") + ")"; };
     if (average) paintLattice(view, pen, d, function (v) { return css(averageRGB(v)); });
     else {
-      paintLattice(view, pen, d, highlightCSS(highlight, function (v) { return css(colors[classOf(owner[v], classes)]); }),
+      paintLattice(view, pen, d, highlightCSS(highlight, function (v) { return css(tileRGB(owner[v], scheme, rgb)); }),
                    cellSize(view) >= SMALLEST_BORDERED_CELL ? function (v) { return owner[v]; } : null,
                    CELL_LINES);
     }
   } else if (average) {
     // 2. "Average over time": each cell is its own group (paintCells,
-    //    js/sim-view.js), painted in the mix of the class colors.
+    //    js/sim-view.js), painted in the mix of the colors.
     paintCells(view, pen, d, function (v) { return v; }, averageRGB, outside);
   } else {
     // 2. Each square's group is the tile it is drawn as (drawnTiles,
     //    below: the tile on it, -1 for an empty cell, or for a melded 1x1
-    //    tile one tile of its piece), painted in the tile's class color
+    //    tile one tile of its piece), painted in the tile's color
     //    (faded, outside a highlighted cluster: a tile, or a piece, is all
     //    in it or all out). "tileOn" is that tile on each square that
     //    shows, and -2 outside the domain. (With no lines, when the cells
@@ -259,7 +292,7 @@ function drawPacking() {
     const lines = view.cell >= SMALLEST_BORDERED_CELL;
     const tilesInAll = placements.anchor.length, drawn = lines ? drawnTiles(d, owner, shownColors) : owner;
     const tileOn = paintCells(view, pen, d, highlightGroups(highlight, function (v) { return drawn[v]; }, tilesInAll),
-      highlightRGB(function (tile) { return colors[classOf(tile, classes)]; }, tilesInAll), outside);
+      highlightRGB(function (tile) { return tileRGB(tile, scheme, rgb); }, tilesInAll), outside);
 
     // 3. The lines around the tiles: between two squares drawn as
     //    different tiles (so two empty cells side by side get no line,
@@ -352,7 +385,7 @@ function clickCell(event) {
   if (!domain) return;
   const v = cellUnder(view, domain, pointerSpot(view, event));
   if (checked("click") === "highlight") {
-    if (latest && placements) clickHighlight(highlight, v, cellColors(latest.owner, placements, shownScheme()));
+    if (latest && placements) clickHighlight(highlight, v, cellColors(latest.owner, shownScheme()));
     drawSoon();
     return;
   }
@@ -370,7 +403,9 @@ function clickCell(event) {
    far for the charts (section 6 of the chain file): over the moves, the
    share of the cells covered by each tile and the share left empty, and
    the clusters of every "Color by" choice, so the clusters chart shows
-   the whole run whichever is picked. It counts the clusters of each
+   the whole run whichever is picked (but those of "direction and
+   position" only while it is picked, since it was picked or its periods
+   last changed). It counts the clusters of each
    tile type in the packing now, and keeps the size of the origin's
    cluster of each tile type in the run so far. On square cells it also
    counts the sub-rectangles of the packing now, and with gaps off its
@@ -381,7 +416,7 @@ function clickCell(event) {
 // is highlighted, or while a click highlights.
 function showHighlightInfo() {
   byId("highlight-info").textContent = highlightTextIf(highlight, checked("click") === "highlight", "cluster", function (k) {
-    return byId("color-by").value === "tile" ? tileName(tiles[k]).replace("&times;", "×") + " tiles" : "color " + (k + 1);
+    return byId("color-by").value === "tile" ? plainTileName(k) + " tiles" : "color " + (k + 1);
   });
 }
 
@@ -422,11 +457,16 @@ function showStats() {
 
 // The number of clusters of each color (in the "Color by" choice picked)
 // over the moves, and a gray line for all of them (js/sim-charts.js).
+// For "direction and position", the clusters since it was picked or its
+// periods last changed (right after that, the chain's next report brings
+// them).
 function drawClustersChart() {
-  const scheme = shownScheme(), clusters = latest.traceClusters[byId("color-by").value];
+  const by = byId("color-by").value, scheme = shownScheme(), clusters = latest.traceClusters[by];
+  if (by === "period" && latest.periodFor !== scheme.key) return;
+  const times = by === "period" ? latest.periodTimes : latest.traceTimes;
   const now = clusters.slice(clusters.length - scheme.count);   // the last sample
   byId("stat-clusters").textContent = now.reduce(function (a, b) { return a + b; }, 0).toLocaleString();
-  regionsChart(byId("clusters-chart"), latest.traceTimes, clusters, scheme.count,
+  regionsChart(byId("clusters-chart"), times, clusters, scheme.count,
                function (k) { return defaultColor(k, scheme.count); }, "moves");
 }
 
@@ -539,8 +579,13 @@ function showClusterTileChoices() {
 }
 
 // Tile k's name as plain text (tileName, above, writes "&times;" for
-// the page's HTML).
-function plainTileName(k) { return tileName(tiles[k]).replace("&times;", "×"); }
+// the page's HTML). When two tiles have the same name (two types of one
+// size), each gets its number in the list too: "2 × 2 (tile 3)".
+function plainTileName(k) {
+  const plain = function (j) { return tileName(tiles[j]).replace("&times;", "×"); };
+  const twins = tiles.filter(function (t, j) { return plain(j) === plain(k); }).length;
+  return twins > 1 ? plain(k) + " (tile " + (k + 1) + ")" : plain(k);
+}
 
 // The sub-rectangles of the packing now (square cells only), counted by
 // subRectangles in the chain file: an m x n block tiled exactly by two
@@ -651,7 +696,7 @@ function useHexagon(switchOptions) {
   if (switchOptions) {
     byId("gaps").checked = false;
     showGapsInfo();
-    byId("color-by").value = "direction";
+    setColorBy("direction");
   }
   domains.use("hexagon", tilingHexagon(cellTiling(), side));
 }
@@ -666,7 +711,7 @@ function useAztec(switchTiles) {
     usePreset("dominoes");
     byId("gaps").checked = false;
     showGapsInfo();
-    byId("color-by").value = "checker";
+    setColorBy("checker");
   }
   domains.use("aztec", aztecDiamond(order));
 }
@@ -678,10 +723,11 @@ function useLattice() {
   lattice = byId("set-lattice").value;
   byId("square-tiles").hidden = lattice !== "square";
   byId("pair-tiles").hidden = lattice === "square";
+  showColorChoices();
   if (lattice === "square") { usePreset(DEFAULT_PRESET); domains.useBox(); return; }
   tiles = [{ w: 2, h: 1, lambda: 0 }];
   if (lattice === "triangle") useHexagon(true);
-  else { byId("color-by").value = "direction"; domains.useBox(); }
+  else { setColorBy("direction"); domains.useBox(); }
 }
 
 
@@ -812,8 +858,18 @@ byId("seam-log").addEventListener("change", drawSoon);   // the seam charts' log
 byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
 byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type
 
-// The picture.
-byId("color-by").addEventListener("change", drawSoon);
+// The picture. Color by, and the periods of "direction and position":
+// each period's slider and number box move together (connectSliderAndBox,
+// js/sim-page.js). The chain is told (sendColors, section 3), for the
+// heat map.
+function colorsChanged() {
+  showColorChoices();
+  sendColors();
+  drawSoon();
+}
+byId("color-by").addEventListener("change", colorsChanged);
+const showPeriodX = connectSliderAndBox("period-x-slider", "set-period-x", function (a) { showPeriodX(a); colorsChanged(); });
+const showPeriodY = connectSliderAndBox("period-y-slider", "set-period-y", function (b) { showPeriodY(b); colorsChanged(); });
 for (const radio of document.querySelectorAll('input[name="click"]')) radio.addEventListener("change", drawSoon);
 for (const radio of document.querySelectorAll('input[name="show"]')) {
   radio.addEventListener("change", function () {
@@ -835,6 +891,10 @@ byId("set-order").max = MAX_ORDER;
 byId("set-side").value = DEFAULTS.side;
 byId("set-side").max = MAX_SIDE_HEXAGON;
 showRadius(DEFAULTS.radius);
+for (const id of ["set-period-x", "period-x-slider", "set-period-y", "period-y-slider"]) byId(id).max = MAX_PERIOD;
+showPeriodX(DEFAULTS.period);
+showPeriodY(DEFAULTS.period);
+showColorChoices();
 byId("set-limit").value = DEFAULTS.limit;
 byId("seed").value = DEFAULTS.seed;
 showGapsInfo();

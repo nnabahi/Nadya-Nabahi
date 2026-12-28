@@ -144,13 +144,36 @@
             <option value="tile">tile size</option>
             <option value="direction">direction</option>
             <option value="checker">direction and checkerboard</option>
+            <option value="period" id="period-choice">direction and position</option>
           </select>
+        </div>
+        <div id="period-rows" hidden>
+          <div class="option-row">
+            Period across <input type="number" id="set-period-x" min="1" max="20" step="1">
+            <input type="range" class="wide-range" id="period-x-slider" min="1" max="20" step="1">
+          </div>
+          <div class="option-row">
+            Period up <input type="number" id="set-period-y" min="1" max="20" step="1">
+            <input type="range" class="wide-range" id="period-y-slider" min="1" max="20" step="1">
+          </div>
+          <p class="muted small">
+            A tile's color: its direction, and where its lower-left cell (x, y) sits in a
+            pattern repeating every a cells across and b cells up, (x mod a, y mod b).
+            With a = b = s, the s &times; s squares of one color all sit on the same one of
+            the s<sup>2</sup> shifted copies of the grid of multiples of s. 1&times;1 tiles
+            keep one color.
+          </p>
         </div>
         <div class="option-row">
           <label><input type="radio" name="show" value="now" checked> The packing now</label>
           <label><input type="radio" name="show" value="average"> Average over time</label>
           <button class="tool-button" id="reset-average" title="Start the average again from now">Reset average</button>
         </div>
+        <p class="muted small" id="average-info" hidden>
+          Too many colors to keep their average on a domain this big, so this is the packing
+          now. Fewer colors (another Color by, or smaller periods) or a smaller domain bring
+          the average back.
+        </p>
 
         <h3 class="option-heading">Run</h3>
         <div class="option-row play-row" data-step="One move" data-restart="Back to the starting packing, same seed"></div>
@@ -273,7 +296,9 @@
         <p>
           <strong>Things to try:</strong> switch between the presets; turn gaps off;
           make the mean radius bigger or smaller (the picture it ends up near stays
-          the same, only the speed changes); color by direction; or switch to
+          the same, only the speed changes); color by direction; color s &times; s
+          squares by direction and position, with both periods s, to see which of
+          the s<sup>2</sup> shifted grids they sit on; or switch to
           "Average over time". Click a spot to make one move there
           yourself. Slide a tile's &lambda; while it runs and watch that
           tile take over or die out. Pick the Aztec diamond and look at the
