@@ -189,8 +189,9 @@ function classOf(p, classes) { return p < 0 ? classes - 1 : placements.tileClass
    other sims, each in its tile's class color. When cells are big
    enough on screen (zoomed in, or a small domain), a dark line goes
    along every side where two different tiles meet (an empty cell counts
-   as different), or where the domain ends. Then the last move's disk
-   is drawn on top.
+   as different), or where the domain ends. 1x1 tiles of one color side
+   by side are melded into one piece, with no lines inside it
+   (drawnTiles, below). Then the last move's disk is drawn on top.
 
    "Average over time" colors each cell by mixing the class colors, each
    weighted by the share of the time the cell spent in that class (the
@@ -215,7 +216,8 @@ function drawPacking() {
   const d = domain, owner = latest.owner;
   const average = showingAverage() && latest.heat;
   const colors = classColors(), classes = colors.length;
-  findHighlight(highlight, d, cellColors(owner, placements, shownScheme()));
+  const shownColors = cellColors(owner, placements, shownScheme());   // each cell's color number as shown
+  findHighlight(highlight, d, shownColors);
   showHighlightInfo();
 
   // 1. Size the canvas and place the picture's box (js/sim-view.js).
@@ -247,18 +249,23 @@ function drawPacking() {
     //    js/sim-view.js), painted in the mix of the class colors.
     paintCells(view, pen, d, function (v) { return v; }, averageRGB, outside);
   } else {
-    // 2. Each square's group is the tile on it (-1 for an empty cell),
-    //    painted in the tile's class color (faded, outside a highlighted
-    //    cluster: a tile is all in it or all out). "tileOn" is the tile
-    //    on each square that shows, and -2 outside the domain.
-    const tilesInAll = placements.anchor.length;
-    const tileOn = paintCells(view, pen, d, highlightGroups(highlight, function (v) { return owner[v]; }, tilesInAll),
+    // 2. Each square's group is the tile it is drawn as (drawnTiles,
+    //    below: the tile on it, -1 for an empty cell, or for a melded 1x1
+    //    tile one tile of its piece), painted in the tile's class color
+    //    (faded, outside a highlighted cluster: a tile, or a piece, is all
+    //    in it or all out). "tileOn" is that tile on each square that
+    //    shows, and -2 outside the domain. (With no lines, when the cells
+    //    are small on screen, melding changes nothing, so it is skipped.)
+    const lines = view.cell >= SMALLEST_BORDERED_CELL;
+    const tilesInAll = placements.anchor.length, drawn = lines ? drawnTiles(d, owner, shownColors) : owner;
+    const tileOn = paintCells(view, pen, d, highlightGroups(highlight, function (v) { return drawn[v]; }, tilesInAll),
       highlightRGB(function (tile) { return colors[classOf(tile, classes)]; }, tilesInAll), outside);
 
-    // 3. The lines around the tiles: between two squares covered by
+    // 3. The lines around the tiles: between two squares drawn as
     //    different tiles (so two empty cells side by side get no line,
-    //    and the domain's edge always gets one).
-    if (view.cell >= SMALLEST_BORDERED_CELL) drawBorders(view, pen, tileOn, CELL_LINES);
+    //    nor do two 1x1 tiles of one piece, and the domain's edge always
+    //    gets one).
+    if (lines) drawBorders(view, pen, tileOn, CELL_LINES);
   }
 
   // 4. The disk. Its center is (i, k) from the top left of the picture's
@@ -293,6 +300,30 @@ function drawPacking() {
     }
   }
   pen.restore();
+}
+
+// MELDED 1x1 TILES (nadya, 2026-12-28; square cells only). 1x1 tiles
+// side by side (sharing a side: 4 neighbors) and of the same color are
+// drawn as one piece, with no lines inside it. Returns, for each cell,
+// the tile it is drawn as: for a cell under a 1x1 tile, the same tile
+// for its whole piece (the tile of the piece's first cell), so the
+// lines (drawBorders, js/sim-view.js) see no change of tile inside the
+// piece; for every other cell, the tile on it (owner[v], -1 for a gap).
+// "colors" is each cell's color number as shown (cellColors, in the
+// chain file). The pieces are found like clusters (spreadRegion,
+// js/sim-domains.js), with every cell not under a 1x1 tile left out.
+function drawnTiles(d, owner, colors) {
+  const drawn = Int32Array.from(owner);
+  const single = placements.orientW.map(function (w, o) { return w * placements.orientH[o] === 1; });
+  if (!single.includes(true)) return drawn;     // no 1x1 tiles: nothing to meld
+  const meldColors = new Int32Array(d.n);       // the color of each cell under a 1x1 tile, -1 for the rest
+  for (let v = 0; v < d.n; v++) meldColors[v] = owner[v] >= 0 && single[placements.orient[owner[v]]] ? colors[v] : -1;
+  const seen = new Uint8Array(d.n);
+  for (let v = 0; v < d.n; v++) {
+    if (meldColors[v] === -1 || seen[v]) continue;
+    for (const c of spreadRegion(d, meldColors, v, seen)) drawn[c] = owner[v];
+  }
+  return drawn;
 }
 
 window.addEventListener("resize", drawSoon);
