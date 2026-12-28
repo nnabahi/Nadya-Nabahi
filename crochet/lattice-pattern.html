@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lattice Chain Net Patterns</title>
+  <title data-fr="Patrons de filet au crochet d’après les réseaux">Lattice Chain Net Patterns</title>
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
@@ -17,15 +17,25 @@
        Nothing on the site links here yet. The same four boxes as a sim
        page (section 6 of css/style.css); all the behavior is in
        pattern-page.js, and the math in pattern.js. The ids (id="...")
-       are how pattern-page.js finds each box and button. -->
+       are how pattern-page.js finds each box and button.
+
+       TWO LANGUAGES: each piece of text comes twice, marked lang="en"
+       and lang="fr", and the page shows the one picked in the language
+       menu (js/site.js). The written pattern is made by pattern-page.js,
+       which has both languages too, in standard US and French crochet
+       terms (ch = ml, maille en l'air; sl st = mc, maille coulée).
+       French puts a space before ! ? : ; written &nbsp; (a space that
+       never breaks onto the next line). -->
   <main class="page">
-    <h1>Lattice Chain Net Patterns</h1>
+    <h1 lang="en">Lattice Chain Net Patterns</h1>
+    <h1 lang="fr">Patrons de filet au crochet d’après les réseaux</h1>
 
     <div class="sim-layout">
 
       <!-- TOP LEFT: the chart of the net. -->
       <section class="panel panel-sim">
-        <h2>Chart</h2>
+        <h2 lang="en">Chart</h2>
+        <h2 lang="fr">Diagramme</h2>
         <canvas class="pattern-canvas" id="chart-canvas"></canvas>
         <p class="muted small" id="pattern-message"></p>
       </section>
@@ -34,58 +44,71 @@
       <section class="panel panel-controls no-print">
         <h2>Options</h2>
 
-        <h3 class="option-heading">Lattice</h3>
+        <h3 class="option-heading" lang="en">Lattice</h3>
+        <h3 class="option-heading" lang="fr">Réseau</h3>
         <div class="option-row"><select id="lattice"></select></div>
-        <div class="option-row">The holes are the
-          <label><input type="radio" name="cells-are" value="tiles" checked> tiles</label>
-          <label><input type="radio" name="cells-are" value="corners"> corners' shapes</label></div>
-        <div class="option-row">Turn it by <input type="number" id="angle" min="-360" max="360" step="15" value="0"> degrees (counterclockwise)</div>
+        <div class="option-row"><span lang="en">The holes are the</span><span lang="fr">Les trous sont</span>
+          <label><input type="radio" name="cells-are" value="tiles" checked> <span lang="en">tiles</span><span lang="fr">les tuiles</span></label>
+          <label><input type="radio" name="cells-are" value="corners"> <span lang="en">corners' shapes</span><span lang="fr">les formes autour des coins</span></label></div>
+        <div class="option-row"><span lang="en">Turn it by</span><span lang="fr">Tourner de</span> <input type="number" id="angle" min="-360" max="360" step="15" value="0"> <span lang="en">degrees (counterclockwise)</span><span lang="fr">degrés (sens antihoraire)</span></div>
 
-        <h3 class="option-heading">Piece</h3>
+        <h3 class="option-heading" lang="en">Piece</h3>
+        <h3 class="option-heading" lang="fr">Pièce</h3>
         <div class="option-row">
-          <input type="number" id="piece-width" min="1" max="80" step="0.5"> in wide &times;
-          <input type="number" id="piece-height" min="1" max="80" step="0.5"> in tall
+          <input type="number" id="piece-width" min="1" max="80" step="0.5"> <span lang="en">in wide</span><span lang="fr">pouces de large</span> &times;
+          <input type="number" id="piece-height" min="1" max="80" step="0.5"> <span lang="en">in tall</span><span lang="fr">pouces de haut</span>
         </div>
-        <div class="option-row">Edges:
-          <label><input type="radio" name="keep" value="inside" checked> whole holes inside</label>
-          <label><input type="radio" name="keep" value="cover"> holes covering it</label></div>
+        <div class="option-row"><span lang="en">Edges:</span><span lang="fr">Bords&nbsp;:</span>
+          <label><input type="radio" name="keep" value="inside" checked> <span lang="en">whole holes inside</span><span lang="fr">trous entiers à l’intérieur</span></label>
+          <label><input type="radio" name="keep" value="cover"> <span lang="en">holes covering it</span><span lang="fr">trous qui la recouvrent</span></label></div>
 
-        <h3 class="option-heading">Size</h3>
+        <h3 class="option-heading" lang="en">Size</h3>
+        <h3 class="option-heading" lang="fr">Taille</h3>
         <div class="option-row">
-          one side of a tile = <input type="number" id="scale" min="0.2" max="20" step="0.1"> in
+          <span lang="en">one side of a tile =</span><span lang="fr">un côté de tuile =</span> <input type="number" id="scale" min="0.2" max="20" step="0.1"> <span lang="en">in</span><span lang="fr">pouces</span>
         </div>
         <div class="option-row">
-          gauge: <input type="number" id="gauge-chains" min="1" max="100" step="1"> chains in
-          <input type="number" id="gauge-inches" min="1" max="20" step="1"> in
+          <span lang="en">gauge:</span><span lang="fr">échantillon&nbsp;:</span> <input type="number" id="gauge-chains" min="1" max="100" step="1"> <span lang="en">chains in</span><span lang="fr">ml pour</span>
+          <input type="number" id="gauge-inches" min="1" max="20" step="1"> <span lang="en">in</span><span lang="fr">pouces</span>
         </div>
 
-        <h3 class="option-heading">Chart</h3>
+        <h3 class="option-heading" lang="en">Chart</h3>
+        <h3 class="option-heading" lang="fr">Diagramme</h3>
         <div class="option-row">
-          <label><input type="checkbox" id="show-numbers" checked> Number the points</label>
+          <label><input type="checkbox" id="show-numbers" checked> <span lang="en">Number the points</span><span lang="fr">Numéroter les points</span></label>
         </div>
         <div class="option-row">
-          <button class="tool-button" id="print">Print the pattern</button>
+          <button class="tool-button" id="print"><span lang="en">Print the pattern</span><span lang="fr">Imprimer le patron</span></button>
         </div>
       </section>
 
       <!-- UNDER THE CHART: the written pattern. -->
       <section class="panel panel-stats">
-        <h2>Instructions</h2>
+        <h2 lang="en">Instructions</h2>
+        <h2 lang="fr">Explications</h2>
         <ul id="summary"></ul>
         <div class="pattern-rows" id="rows"></div>
       </section>
 
       <!-- BOTTOM, the full width: how it works. -->
       <section class="panel panel-about">
-        <h2>About the pattern</h2>
-        <p>
+        <h2 lang="en">About the pattern</h2>
+        <h2 lang="fr">À propos du patron</h2>
+        <p lang="en">
           With p = 1 in bond percolation, every edge is open, so the picture
           is the whole lattice. Here it is crochet lace: every side of a tile
           is a <strong>chain</strong>, every corner is a <strong>point</strong>
           where chains are joined, and the tiles are the <strong>holes</strong>.
           The fabric itself is the lattice.
         </p>
-        <p>
+        <p lang="fr">
+          Avec p = 1 en percolation par arêtes, chaque arête est ouverte, donc
+          l’image est le réseau entier. Ici, c’est de la dentelle au crochet&nbsp;:
+          chaque côté d’une tuile est une <strong>chaînette</strong>, chaque coin
+          est un <strong>point</strong> où les chaînettes se rejoignent, et les
+          tuiles sont les <strong>trous</strong>. Le tissu lui-même est le réseau.
+        </p>
+        <p lang="en">
           <strong>How it is worked.</strong> A foundation chain runs along
           the bottom of the piece. Then each row is one layer of holes, from
           the bottom up: the bottom of each hole is already there (made by
@@ -95,7 +118,18 @@
           again. Rows go right to left, then left to right, turning at the
           ends.
         </p>
-        <p>
+        <p lang="fr">
+          <strong>Comment le crocheter.</strong> Une chaînette de base court
+          le long du bas de la pièce. Ensuite, chaque rang est une couche de
+          trous, de bas en haut&nbsp;: le bas de chaque trou est déjà là (fait par
+          le rang du dessous), donc faites une chaînette autour de son haut et
+          joignez à l’autre bout. Entre deux trous, faites des mailles coulées
+          le long des chaînettes déjà faites pour aller au suivant&nbsp;; quand
+          c’est trop loin, arrêtez le fil et rattachez-le plus loin. Les rangs
+          vont de droite à gauche, puis de gauche à droite, en tournant aux
+          bouts.
+        </p>
+        <p lang="en">
           <strong>Reading it.</strong> The points are numbered in the order
           they are made (p1, p2, ...), on the chart and in the rows.
           &ldquo;ch 6, mark p17&rdquo; is: chain 6, and put a marker in the
@@ -105,12 +139,30 @@
           chains of a row share its color, and the number in each hole is
           the row that closes it.
         </p>
-        <p>
+        <p lang="fr">
+          <strong>Comment le lire.</strong> Les points sont numérotés dans
+          l’ordre où ils sont faits (p1, p2, ...), sur le diagramme et dans les
+          rangs. «&nbsp;6 ml, marquer p17&nbsp;» veut dire&nbsp;: 6 mailles en l’air, et
+          mettre un marqueur dans la dernière&nbsp;; c’est le point 17, et des rangs
+          plus haut s’y joindront. «&nbsp;6 ml, 1 mc dans p12&nbsp;» veut dire&nbsp;:
+          6 mailles en l’air, puis 1 maille coulée dans le point 12 pour joindre.
+          Sur le diagramme, la chaînette de base est épaisse, les chaînettes
+          d’un rang ont sa couleur, et le nombre dans chaque trou est le rang
+          qui le ferme.
+        </p>
+        <p lang="en">
           <strong>Size.</strong> The number of chains for each side is its
           length (one side of a tile, set under Size) times the chain gauge,
           rounded. Measure the gauge on a chain made with the yarn and hook
           you will use. Blocking the finished piece opens the holes up into
           their shapes.
+        </p>
+        <p lang="fr">
+          <strong>Taille.</strong> Le nombre de mailles en l’air de chaque côté
+          est sa longueur (un côté de tuile, réglé sous Taille) fois
+          l’échantillon de chaînette, arrondi. Mesurez l’échantillon sur une
+          chaînette faite avec le fil et le crochet que vous utiliserez. Le
+          blocage de la pièce finie ouvre les trous dans leur forme.
         </p>
       </section>
 
