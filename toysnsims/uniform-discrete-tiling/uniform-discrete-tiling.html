@@ -7,6 +7,18 @@
   <link rel="stylesheet" href="../../css/style.css">
   <!-- KaTeX's styles, for the typeset formulas in About the model. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css">
+  <!-- Where the 3D library three.js lives on the internet, for the 3D
+       vein heights (js/sim-3d.js). It is only loaded when you switch them
+       to 3D. The version number is fixed so an update can never change
+       the site by surprise. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
 
@@ -492,15 +504,30 @@
           run past where the reading starts: there H(y, 0) is the size it already has (its open
           sides just before, read round the torus), so every vein is counted whole.
         </p>
+        <div class="option-row">
+          View
+          <label><input type="radio" name="vein-view" value="flat" id="vein-view-flat" checked> Flat</label>
+          <label><input type="radio" name="vein-view" value="3d"> 3D</label>
+        </div>
+        <!-- Only in 3D: the Heights slider, and how to move the view (both
+             written by js/sim-page.js). -->
+        <div id="vein-3d-options" hidden>
+          <div class="option-row stretch-row"></div>
+          <p class="muted small help-3d">In 3D each ridge stands over its own line of the
+            packing, a height of 1 drawn one cell tall (times Heights). H starts seen from
+            below the packing, V from its left side.</p>
+        </div>
+        <!-- Each picture sits in a "sim-picture" box: it gets a full screen button,
+             and in 3D a Reset view button (js/sim-page.js). -->
         <div class="stat-grid">
           <div>
             <h3 class="option-heading">H(y, t): one ridge per horizontal line, the bottom line in front, t left to right</h3>
-            <canvas class="ridges" id="vein-ridges-horizontal"></canvas>
+            <div class="sim-picture"><canvas class="ridges" id="vein-ridges-horizontal"></canvas></div>
             <p class="muted small" id="vein-ridges-horizontal-info"></p>
           </div>
           <div>
             <h3 class="option-heading">V(x, t): one ridge per vertical line, the leftmost line in front, t (bottom to top) left to right</h3>
-            <canvas class="ridges" id="vein-ridges-vertical"></canvas>
+            <div class="sim-picture"><canvas class="ridges" id="vein-ridges-vertical"></canvas></div>
             <p class="muted small" id="vein-ridges-vertical-info"></p>
           </div>
         </div>

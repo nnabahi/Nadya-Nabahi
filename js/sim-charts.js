@@ -38,7 +38,7 @@
           logLogChart(...)           numbers against numbers, log-log,
                                        with a guide line of a given slope
           logLogSlope(...)           the slope of such a line, fitted
-          ridgelines(canvas, rows, look)   rows of numbers as stacked
+          ridgelines(canvas, rows, look, height)   rows of numbers as stacked
                                      ridges, a picture with no axes
                                      (Uniform Discrete Tiling's vein heights)
      5. Zooming in time
@@ -797,11 +797,13 @@ function guideLine(points, slope, from) {
 // front. The tallest number of all reaches up a fixed share ("reach")
 // of the picture, so it fits whatever the numbers are. It is a picture
 // rather than a chart, with no axes. "look" = { background, line }, two
-// colors. The picture is as wide as the canvas, and taller with more
-// rows: 6 pixels a row, from 240 to 600 pixels.
-function ridgelines(canvas, rows, look) {
+// colors (anything else in it is left alone). The picture is as wide as
+// the canvas, and "height" pixels tall, or, if that is left out, taller
+// with more rows: 6 pixels a row, from 240 to 600 pixels.
+function ridgelines(canvas, rows, look, height) {
   const margin = 10, reach = 0.3;
-  const width = canvas.clientWidth, height = Math.min(600, Math.max(240, 6 * rows.length));
+  const width = canvas.clientWidth;
+  if (!height) height = Math.min(600, Math.max(240, 6 * rows.length));
   const pen = sharpPen(canvas, width, height);   // (js/sim-page.js)
   pen.fillStyle = look.background;
   pen.fillRect(0, 0, width, height);
