@@ -540,7 +540,8 @@ function drawVeinPictures() {
 function veinPicture(word, sides, letter) {
   const rows = veinHeights(sides), canvas = byId("vein-ridges-" + word), info = byId("vein-ridges-" + word + "-info");
   if (showing3DVeins()) drawVeinRidges3D(veinViews[word], sides, rows, word === "horizontal");
-  else ridgelines(canvas, rows, RIDGE_LOOK, poppedPicture === canvas.parentElement ? canvas.parentElement.clientHeight : 0);
+  else ridgelines(canvas, rows, { background: RIDGE_LOOK.background, line: RIDGE_LOOK.line, shade: shadingVeins() },
+                  poppedPicture === canvas.parentElement ? canvas.parentElement.clientHeight : 0);
   let highest = 0;
   for (const row of rows) for (const h of row) highest = Math.max(highest, h);
   info.textContent = sides.lines.toLocaleString() + " " + word + " lines of " + sides.along.toLocaleString() +
@@ -575,7 +576,7 @@ function veinHeights(sides) {
 // of it while "View: 3D" is picked. Drag to turn it, the mouse wheel or
 // a pinch to zoom, right-drag or two fingers to slide. Each ridge stands
 // over its own line of the packing, a height of 1 drawn one cell tall
-// (times the Heights slider), with a dark curtain under it (drawRidges,
+// (times the Heights slider), with a dark curtain under it when shaded (drawRidges,
 // js/sim-3d.js). H's view starts from below the packing (the south), so
 // the bottom line is in front, as in the flat picture; V's from its left
 // side (the west), the leftmost line in front.
@@ -594,8 +595,10 @@ function veinView(id, toward) {
   return three;
 }
 
-// Is "View: 3D" picked under the vein heights?
+// Is "View: 3D" picked under the vein heights? Is "Shade under the
+// lines" ticked (nadya, 2026-12-28; off at the start: they are lines)?
 function showing3DVeins() { return checked("vein-view") === "3d"; }
+function shadingVeins() { return byId("vein-shade").checked; }
 
 // Show the flat vein pictures, or the 3D ones and their options.
 function showVeinView() {
@@ -624,7 +627,8 @@ function drawVeinRidges3D(three, sides, rows, across) {
   });
   three.code.drawRidges(three.view, {
     lines: lines, floor: { xmin: domain.xmin, xmax: domain.xmax, ymin: domain.ymin, ymax: domain.ymax },
-    color: hexToRGB(RIDGE_LOOK.line), curtain: hexToRGB(RIDGE_LOOK.background), ground: hexToRGB(RIDGE_LOOK.ground),
+    color: hexToRGB(RIDGE_LOOK.line), curtain: shadingVeins() ? hexToRGB(RIDGE_LOOK.background) : null,
+    ground: hexToRGB(RIDGE_LOOK.ground),
     background: hexToRGB(RIDGE_LOOK.background), stretch: veinStretch,
   });
 }
@@ -988,6 +992,7 @@ byId("vein-log").addEventListener("change", drawSoon);   // the vein charts' log
 // The vein heights: View (flat or 3D), and in 3D the Heights slider
 // (connectStretch, js/sim-page.js).
 for (const radio of document.querySelectorAll('input[name="vein-view"]')) radio.addEventListener("change", showVeinView);
+byId("vein-shade").addEventListener("change", drawSoon);
 connectStretch(function (value) { veinStretch = value; drawSoon(); });
 byId("cluster-log").addEventListener("change", drawSoon);   // the cluster charts' log-log scales
 byId("cluster-tile").addEventListener("change", drawSoon);  // the cluster charts' tile type

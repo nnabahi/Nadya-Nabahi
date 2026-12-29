@@ -791,13 +791,15 @@ function guideLine(points, slope, from) {
 // vein heights), like the stacked lines on an old record cover. rows[i]
 // is a list of numbers, at t = 0, 1, 2, ..., and each row is drawn as
 // one line climbing and falling in straight lines between them. Row 0
-// is at the bottom, each next row a little higher up, and each line
-// hides the ones behind it (higher up), as it is filled below with the
-// background: the rows are drawn from the back (the top row) to the
-// front. The tallest number of all reaches up a fixed share ("reach")
+// is at the bottom, each next row a little higher up. With "shade",
+// each line hides the ones behind it (higher up), as it is filled below
+// with the background: the rows are drawn from the back (the top row)
+// to the front. Without it, they are only lines, all seen through one
+// another. The tallest number of all reaches up a fixed share ("reach")
 // of the picture, so it fits whatever the numbers are. It is a picture
-// rather than a chart, with no axes. "look" = { background, line }, two
-// colors (anything else in it is left alone). The picture is as wide as
+// rather than a chart, with no axes. "look" = { background, line,
+// shade }: two colors, and true or false (anything else in it is left
+// alone). The picture is as wide as
 // the canvas, and "height" pixels tall, or, if that is left out, taller
 // with more rows: 6 pixels a row, from 240 to 600 pixels.
 function ridgelines(canvas, rows, look, height) {
@@ -829,10 +831,10 @@ function ridgelines(canvas, rows, look, height) {
     pen.moveTo(margin, foot);
     row.forEach(function (h, t) { pen.lineTo(margin + t * across, foot - h * up); });
     pen.lineTo(margin + last * across, foot);
-    // Fill below it with the background (the path closes itself along
-    // the foot), hiding the rows behind; then draw the line (without
-    // that closing piece along the foot).
-    pen.fill();
+    // With "shade", fill below it with the background (the path closes
+    // itself along the foot), hiding the rows behind; then draw the line
+    // (without that closing piece along the foot).
+    if (look.shade) pen.fill();
     pen.stroke();
   }
 }
