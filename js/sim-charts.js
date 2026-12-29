@@ -821,19 +821,18 @@ function ridgelines(canvas, rows, look, height) {
 
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i], foot = height - margin - i * step, last = row.length - 1;
-    // The line itself, through (t, row[t]) for every t.
-    const trace = function () {
-      pen.beginPath();
-      row.forEach(function (h, t) { pen.lineTo(margin + t * across, foot - h * up); });
-    };
-    // Fill below it with the background, down to its foot, hiding the
-    // rows behind; then draw it.
-    trace();
+    // The line: up from its foot, through (t, row[t]) for every t, and
+    // back down to its foot at the end (nadya, 2026-12-28: a last
+    // climb that is still up at the end drops to 0 in a line too; so does
+    // a first one already up at the start, on a torus).
+    pen.beginPath();
+    pen.moveTo(margin, foot);
+    row.forEach(function (h, t) { pen.lineTo(margin + t * across, foot - h * up); });
     pen.lineTo(margin + last * across, foot);
-    pen.lineTo(margin, foot);
-    pen.closePath();
+    // Fill below it with the background (the path closes itself along
+    // the foot), hiding the rows behind; then draw the line (without
+    // that closing piece along the foot).
     pen.fill();
-    trace();
     pen.stroke();
   }
 }
