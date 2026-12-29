@@ -713,14 +713,14 @@ export function drawSurface(view3d, surface) {
 // (ridgelines, js/sim-charts.js) in 3D, with each ridge standing over
 // its own line (Uniform Discrete Tiling's vein heights, nadya
 // 2026-12-28). The curtains hide what is behind them, as in the flat
-// picture. "ridges" has:
+// picture shaded; they can be left out, for lines only. "ridges" has:
 //   lines       a list of { from: [x, y], to: [x, y], heights: [...] }:
 //               a line on the floor from "from" to "to", and the heights
 //               over evenly spaced points along it, heights[0] over
 //               "from" and the last one over "to"
 //   floor       the floor { xmin, xmax, ymin, ymax }, in cells
 //   color       the lines' color [r, g, b] (0..255)
-//   curtain     the curtains' color [r, g, b]
+//   curtain     the curtains' color [r, g, b], or null for no curtains
 //   ground      the floor's color [r, g, b]
 //   background  the color behind the picture [r, g, b]
 //   stretch     how tall: a height of 1 is drawn one cell tall, times
@@ -772,7 +772,8 @@ export function drawRidges(view3d, ridges) {
   geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
   view3d.curtains.geometry.dispose();
   view3d.curtains.geometry = geometry;
-  view3d.curtains.material.color.setRGB(...toThree(ridges.curtain));   // (toThree gives the color as three.js wants it)
+  view3d.curtains.visible = !!ridges.curtain;
+  if (ridges.curtain) view3d.curtains.material.color.setRGB(...toThree(ridges.curtain));   // (toThree gives the color as three.js wants it)
 
   // The lines, and the floor under everything.
   setPoints(lineSegments(view3d, "ridgeLines", true, ridges.color), Float32Array.from(ends));
