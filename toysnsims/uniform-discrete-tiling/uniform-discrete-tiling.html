@@ -89,7 +89,7 @@
         <!-- The Aztec diamond's order N: its widest rows have 2N cells. -->
         <div class="option-row" id="order-row" hidden>
           Order <input type="number" id="set-order" min="1" step="1">
-          <span class="muted small">(choosing it switches to dominoes with no gaps, colored by direction and checkerboard; you can change all of them)</span>
+          <span class="muted small">(choosing it switches to dominoes with rotations and no gaps, colored by direction and checkerboard; you can change all of them)</span>
         </div>
         <!-- The hexagon of triangles: N triangles along each side. -->
         <div class="option-row" id="side-row" hidden>
@@ -111,9 +111,9 @@
         <div class="option-row">
           Preset
           <select id="preset">
+            <option value="onetwo">1&times;1 and 2&times;2 squares</option>
             <option value="squares">2&times;2 and 3&times;3 squares</option>
             <option value="dominoes">Dominoes (2&times;1)</option>
-            <option value="twoone">2&times;2 and 1&times;1 squares</option>
             <option value="mine" hidden>My own tiles</option>
           </select>
         </div>
@@ -124,7 +124,7 @@
           <button class="tool-button" id="add-tile">+ Add a tile</button>
         </div>
         <div class="option-row">
-          <label><input type="checkbox" id="rotations" checked> Allow rotations</label>
+          <label><input type="checkbox" id="rotations"> Allow rotations</label>
         </div>
         <p class="muted small">
           &lambda;: each tile has weight e<sup>&lambda;</sup>, and a packing's chance is
@@ -133,7 +133,7 @@
         </p>
         </div>
         <div class="option-row">
-          <label><input type="checkbox" id="gaps" checked> Allow gaps</label>
+          <label><input type="checkbox" id="gaps"> Allow gaps</label>
         </div>
         <p class="muted small" id="gaps-info"></p>
 
@@ -146,7 +146,7 @@
           Skip a move with more than <input type="number" id="set-limit" min="1" step="1"> refills
         </div>
         <div class="option-row">
-          <label><input type="checkbox" id="show-disk" checked> Show the disk</label>
+          <label><input type="checkbox" id="show-disk"> Show the disk</label>
         </div>
 
         <h3 class="option-heading">Picture</h3>
@@ -306,7 +306,7 @@
           often. All &lambda; = 0 (all weights 1) is the uniform packing.
         </p>
         <p>
-          <strong>Things to try:</strong> switch between the presets; turn gaps off;
+          <strong>Things to try:</strong> switch between the presets; turn gaps on;
           make the mean radius bigger or smaller (the picture it ends up near stays
           the same, only the speed changes); color by direction; color s &times; s
           squares by direction and position, with both periods s, to see which of

@@ -727,29 +727,35 @@ export function drawSurface(view3d, surface) {
 //               "stretch"
 // Each piece of a line, from one height to the next, is one straight
 // "segment", and its curtain is the four-cornered piece of wall under
-// it, cut into two triangles.
+// it, cut into two triangles. A line that is still up at its end drops
+// straight down to the floor there (nadya, 2026-12-28), and one that is
+// already up at its start climbs straight up from the floor: two more
+// segments, the curtain's edges.
 export function drawRidges(view3d, ridges) {
   if (view3d.box.clientWidth && view3d.box.clientWidth !== view3d.width) fitToBox(view3d);   // the box changed size
   const lift = 0.02;   // the lines and curtains stand a hair above the floor, so they don't flicker into it
   let count = 0;
   for (const line of ridges.lines) count += line.heights.length - 1;
-  const ends = new Float32Array(6 * count);         // (x, height, z) of both ends of each segment
+  const ends = [];                                  // (x, height, z) of both ends of each segment
   const corners = new Float32Array(12 * count);     // (x, height, z) of the 4 corners of each curtain piece
   const triangles = new Uint32Array(6 * count);     // 2 triangles of each curtain piece (3 corner numbers each)
   let s = 0, tallest = 0;
   for (const line of ridges.lines) {
     const h = line.heights, steps = h.length - 1;
     const dx = (line.to[0] - line.from[0]) / steps, dy = (line.to[1] - line.from[1]) / steps;
+    const up = function (k) { return lift + h[k] * ridges.stretch; };   // the line's height over point k
+    // (three.js's z is minus the floor's y, as everywhere in this file.)
+    if (h[0] > 0) ends.push(line.from[0], lift, -line.from[1], line.from[0], up(0), -line.from[1]);
     for (let k = 0; k < steps; k++, s++) {
-      // From (x1, y1) at height h1 to (x2, y2) at height h2 (three.js's
-      // z is minus the floor's y, as everywhere in this file).
+      // From (x1, y1) at height h1 to (x2, y2) at height h2.
       const x1 = line.from[0] + k * dx, y1 = line.from[1] + k * dy, x2 = x1 + dx, y2 = y1 + dy;
-      const h1 = lift + h[k] * ridges.stretch, h2 = lift + h[k + 1] * ridges.stretch;
+      const h1 = up(k), h2 = up(k + 1);
       tallest = Math.max(tallest, h1, h2);
-      ends.set([x1, h1, -y1, x2, h2, -y2], 6 * s);
+      ends.push(x1, h1, -y1, x2, h2, -y2);
       corners.set([x1, lift, -y1, x2, lift, -y2, x2, h2, -y2, x1, h1, -y1], 12 * s);
       triangles.set([4 * s, 4 * s + 1, 4 * s + 2, 4 * s, 4 * s + 2, 4 * s + 3], 6 * s);
     }
+    if (h[steps] > 0) ends.push(line.to[0], up(steps), -line.to[1], line.to[0], lift, -line.to[1]);
   }
 
   // The curtains: one flat color, with no light (MeshBasicMaterial), seen
@@ -769,7 +775,7 @@ export function drawRidges(view3d, ridges) {
   view3d.curtains.material.color.setRGB(...toThree(ridges.curtain));   // (toThree gives the color as three.js wants it)
 
   // The lines, and the floor under everything.
-  setPoints(lineSegments(view3d, "ridgeLines", true, ridges.color), ends);
+  setPoints(lineSegments(view3d, "ridgeLines", true, ridges.color), Float32Array.from(ends));
   const floorMesh = useMesh(view3d, "floor", "cubes", 1);
   placeFloorBox(floorMesh, ridges.floor, toThree(ridges.ground));
   floorMesh.instanceMatrix.needsUpdate = floorMesh.instanceColor.needsUpdate = true;

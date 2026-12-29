@@ -45,13 +45,15 @@
 // of "Color by: direction and position" (section 4).
 const DEFAULTS = { width: 24, height: 24, order: 20, side: 12, radius: 1.5, limit: 10000, seed: "1", period: 3 };
 
-// The tile presets: lists of [width, height].
+// The tile presets: lists of [width, height]. The page starts with
+// 1x1 and 2x2 squares, gaps off, rotations off and the disk hidden
+// (nadya, 2026-12-28; the last three are the unticked boxes in the HTML).
 const PRESETS = {
+  onetwo:   [[1, 1], [2, 2]],
   squares:  [[2, 2], [3, 3]],
   dominoes: [[2, 1]],
-  twoone:   [[2, 2], [1, 1]],
 };
-const DEFAULT_PRESET = "squares";
+const DEFAULT_PRESET = "onetwo";
 
 const MAX_SIDE = 500;             // the biggest box or torus is 500 x 500 (squares or side lengths)
 const MAX_ORDER = 100;            // the biggest Aztec diamond (20,200 cells)
@@ -828,13 +830,15 @@ function useHexagon(switchOptions) {
 }
 
 // The Aztec diamond (aztecDiamond is in js/sim-domains.js). Choosing it
-// switches to dominoes with no gaps, the tiling of the arctic circle
-// theorem, colored by direction and checkerboard (the 4 colors of the
-// arctic circle pictures); all can be changed afterwards.
+// switches to dominoes, both ways round (rotations on), with no gaps,
+// the tiling of the arctic circle theorem, colored by direction and
+// checkerboard (the 4 colors of the arctic circle pictures); all can be
+// changed afterwards.
 function useAztec(switchTiles) {
   const order = readWhole("set-order", 1, MAX_ORDER, DEFAULTS.order);
   if (switchTiles) {
     usePreset("dominoes");
+    byId("rotations").checked = true;
     byId("gaps").checked = false;
     showGapsInfo();
     setColorBy("checker");
