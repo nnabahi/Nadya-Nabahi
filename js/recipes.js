@@ -75,11 +75,17 @@ function recipeAsItem(recipe) {
   };
 }
 
-// The ingredients a recipe names with "is", as ids.
+// A recipe's ingredient lines, without the headings between parts.
+function ingredientLines(recipe) {
+  return (recipe.ingredients || []).filter(function (line) { return !line.heading; });
+}
+
+// The ingredients a recipe names with "is", as ids. A line can name
+// several ("Pine Nuts ou Amande").
 function ingredientIds(recipe) {
-  return (recipe.ingredients || [])
-    .filter(function (line) { return line.is; })
-    .map(function (line) { return "ingredient:" + line.is; });
+  return ingredientLines(recipe).flatMap(function (line) {
+    return asList(line.is).map(function (name) { return "ingredient:" + name; });
+  });
 }
 
 // The diet: what the recipe says, else worked out from its ingredients.
@@ -89,9 +95,10 @@ function ingredientIds(recipe) {
 // nothing.
 function dietOf(recipe) {
   if (recipe.diet) return asList(recipe.diet).map(function (diet) { return "diet:" + diet; });
-  const lines = recipe.ingredients || [];
+  const lines = ingredientLines(recipe);
   const ids = ingredientIds(recipe);
-  const allKnown = lines.length > 0 && ids.length === lines.length && ids.every(function (id) { return RECIPE_KINDS.has(id); });
+  const everyLineNamed = lines.length > 0 && lines.every(function (line) { return asList(line.is).length > 0; });
+  const allKnown = everyLineNamed && ids.every(function (id) { return RECIPE_KINDS.has(id); });
   if (!allKnown) return [];
   if (!ids.some(function (id) { return isKindOfAny(id, NOT_VEGAN); })) return ["diet:vegan"];
   if (!ids.some(function (id) { return isKindOfAny(id, NOT_VEGETARIAN); })) return ["diet:vegetarian"];
@@ -163,7 +170,7 @@ function openRecipe(recipe) {
 
 // The search box's gray example text, in the language showing.
 function setPlaceholder() {
-  document.getElementById("recipe-find").placeholder = currentLanguage() === "fr" ? "pois chiche, Liban, végan, sans noix" : "chickpea, Lebanon, vegan, no nuts";
+  document.getElementById("recipe-find").placeholder = currentLanguage() === "fr" ? "persil, végan, sans noix" : "parsley, vegan, no nuts";
 }
 
 
@@ -233,10 +240,21 @@ function recipeCard(item, language) {
   const fr = language === "fr";
   return '<details class="card recipe" data-recipe="' + RECIPES.indexOf(recipe) + '">' +
            "<summary><span class=\"recipe-name\">" + escapeHtml(name) + '</span><span class="recipe-tags">' + tags.join("") + "</span></summary>" +
-           listPart(fr ? "Ingrédients" : "Ingredients", "ul", (recipe.ingredients || []).map(function (line) { return line.text; })) +
+           ingredientList(recipe, fr) +
            listPart(fr ? "Étapes" : "Steps", "ol", recipe.steps || []) +
            (recipe.notes ? "<p>" + escapeHtml(recipe.notes) + "</p>" : "") +
          "</details>";
+}
+
+// The ingredients as a list with dots, where a heading line ("Sauce:")
+// shows in bold without a dot.
+function ingredientList(recipe, fr) {
+  const lines = recipe.ingredients || [];
+  if (lines.length === 0) return "";
+  const items = lines.map(function (line) {
+    return line.heading ? '<li class="ingredient-heading">' + escapeHtml(line.heading) + "</li>" : "<li>" + escapeHtml(line.text) + "</li>";
+  });
+  return "<h3>" + (fr ? "Ingrédients" : "Ingredients") + "</h3><ul>" + items.join("") + "</ul>";
 }
 
 // A heading and a list (<ul> with dots, <ol> with numbers), or nothing

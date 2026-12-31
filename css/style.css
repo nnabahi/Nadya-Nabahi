@@ -1902,3 +1902,10 @@ body.embedded .graph-wrap {
 .recipe h3 {
   margin: 16px 0 6px;
 }
+
+/* A line like "Sauce:" in an ingredient list: bold, no dot. */
+.ingredient-heading {
+  list-style: none;
+  font-weight: bold;
+  margin: 10px 0 2px -1.2em;   /* back to where the dots are */
+}

@@ -10,6 +10,8 @@
      kindOf   what it is a kind of (one id, or a list of them). A kind
               counts for its family: "cheese" finds the recipes with
               feta. Something only related, not a kind, gets no kindOf.
+              Something MADE of an ingredient gets it too (mayonnaise is
+              made with egg), so that "no egg" and the diets leave it out.
 
    The facets themselves (ingredient, country, diet) are named in
    js/recipes.js, at the top.
@@ -35,5 +37,63 @@ const RECIPE_VOCABULARY = [
   { id: "ingredient:cheese",  en: "cheese",  fr: "fromage",  kindOf: "ingredient:dairy" },
   { id: "ingredient:egg",     en: "egg",     fr: "œuf",      also: ["eggs", "œufs"], kindOf: "ingredient:animal product" },
   { id: "ingredient:honey",   en: "honey",   fr: "miel",     kindOf: "ingredient:animal product" },
+
+  // ---- meat and fish
+  { id: "ingredient:beef",    en: "beef",    fr: "bœuf",     also: ["filet mignon"], kindOf: "ingredient:meat" },
+  { id: "ingredient:veal",    en: "veal",    fr: "veau",     also: ["veau de lait"], kindOf: "ingredient:meat" },
+  { id: "ingredient:halibut", en: "halibut", fr: "flétan",   kindOf: "ingredient:fish" },
+
+  // ---- dairy and egg
+  { id: "ingredient:parmesan",   en: "parmesan",   fr: "parmesan",   also: ["parmigiano"], kindOf: "ingredient:cheese" },
+  { id: "ingredient:mayonnaise", en: "mayonnaise", fr: "mayonnaise", also: ["mayo"], kindOf: "ingredient:egg" },
+
+  // ---- vegetables
+  { id: "ingredient:tomato",      en: "tomato",      fr: "tomate",     also: ["tomatoes", "tomates"] },
+  { id: "ingredient:bell pepper", en: "bell pepper", fr: "poivron",    also: ["bell peppers", "poivrons"] },
+  { id: "ingredient:onion",       en: "onion",       fr: "oignon",     also: ["onions", "oignons"] },
+  { id: "ingredient:shallot",     en: "shallot",     fr: "échalote",   also: ["shallots", "échalotes"] },
+  { id: "ingredient:garlic",      en: "garlic",      fr: "ail",        also: ["garlic clove"] },
+  { id: "ingredient:broccoli",    en: "broccoli",    fr: "brocoli" },
+  { id: "ingredient:celery",      en: "celery",      fr: "céleri" },
+  { id: "ingredient:cabbage",     en: "cabbage",     fr: "chou" },
+  { id: "ingredient:red cabbage", en: "red cabbage", fr: "chou rouge", kindOf: "ingredient:cabbage" },
+  { id: "ingredient:bean",        en: "beans",       fr: "haricots",   also: ["bean", "haricot"] },
+  { id: "ingredient:cornichon",   en: "cornichon",   fr: "cornichon",  also: ["cornichons", "pickle", "pickles", "gherkin"] },
+  { id: "ingredient:caper",       en: "capers",      fr: "câpres",     also: ["caper", "câpre"] },
+  { id: "ingredient:chipotle",    en: "chipotle",    fr: "chipotle",   also: ["chipotles"] },
+
+  // ---- fruit
+  { id: "ingredient:lemon",       en: "lemon",       fr: "citron",      also: ["lemons", "citrons", "lemon juice", "jus de citron"] },
+  { id: "ingredient:lime",        en: "lime",        fr: "citron vert", also: ["limes", "lime juice", "jus de citron vert"] },
+  { id: "ingredient:apple",       en: "apple",       fr: "pomme",       also: ["apples", "pommes"] },
+  { id: "ingredient:green apple", en: "green apple", fr: "pomme verte", kindOf: "ingredient:apple" },
+
+  // ---- nuts
+  { id: "ingredient:nut",      en: "nuts",      fr: "fruits à coque", also: ["nut", "noix"] },
+  { id: "ingredient:pine nut", en: "pine nuts", fr: "pignons de pin", also: ["pine nut", "pignons", "pignon"], kindOf: "ingredient:nut" },
+  { id: "ingredient:almond",   en: "almonds",   fr: "amandes",        also: ["almond", "amande"], kindOf: "ingredient:nut" },
+
+  // ---- herbs and spices
+  { id: "ingredient:parsley",      en: "parsley",      fr: "persil" },
+  { id: "ingredient:chives",       en: "chives",       fr: "ciboulette" },
+  { id: "ingredient:cilantro",     en: "cilantro",     fr: "coriandre", also: ["coriander"] },
+  { id: "ingredient:black pepper", en: "black pepper", fr: "poivre noir", also: ["poivre"] },
+  { id: "ingredient:salt",         en: "salt",         fr: "sel" },
+  { id: "ingredient:sugar",        en: "sugar",        fr: "sucre" },
+
+  // ---- mustard, oil, vinegar, sauces
+  { id: "ingredient:mustard",        en: "mustard",        fr: "moutarde" },
+  { id: "ingredient:Dijon mustard",  en: "Dijon mustard",  fr: "moutarde de Dijon", also: ["dijon"], kindOf: "ingredient:mustard" },
+  { id: "ingredient:yellow mustard", en: "yellow mustard", fr: "moutarde jaune", kindOf: "ingredient:mustard" },
+  { id: "ingredient:oil",            en: "oil",            fr: "huile" },
+  { id: "ingredient:olive oil",      en: "olive oil",      fr: "huile d'olive", kindOf: "ingredient:oil" },
+  { id: "ingredient:vinegar",        en: "vinegar",        fr: "vinaigre" },
+  { id: "ingredient:rice vinegar",   en: "rice vinegar",   fr: "vinaigre de riz", kindOf: "ingredient:vinegar" },
+  { id: "ingredient:adobo sauce",    en: "adobo sauce",    fr: "sauce adobo", also: ["adobo"] },
+
+  // ---- grains and bread
+  { id: "ingredient:couscous",    en: "couscous",    fr: "couscous" },
+  { id: "ingredient:breadcrumbs", en: "breadcrumbs", fr: "chapelure" },
+  { id: "ingredient:panko",       en: "panko",       fr: "panko", kindOf: "ingredient:breadcrumbs" },
 
 ];
