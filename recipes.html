@@ -22,8 +22,35 @@
     <h1 lang="en">Recipes</h1>
     <h1 lang="fr">Recettes</h1>
 
-    <!-- A blank page for now: the recipes go here. -->
+    <!-- SEARCH: js/recipes.js fills the empty parts below.
+         Type ingredients, countries or diets between commas; the box
+         suggests as you type (js/keyword-search.js says how it reads
+         what is typed). -->
+    <div class="card recipe-search">
+      <label for="recipe-find">
+        <span lang="en">Search by ingredient, country or diet</span>
+        <span lang="fr">Chercher par ingrédient, pays ou régime</span>
+      </label>
+      <div class="suggest-box">
+        <input id="recipe-find" type="search">
+      </div>
+      <!-- the keywords chosen so far, each with a × to take it away -->
+      <ul id="recipe-keywords" class="keyword-pills"></ul>
+      <!-- buttons to browse by diet and by country -->
+      <div id="recipe-browse"></div>
+    </div>
+
+    <!-- how many recipes fit, then the recipes, each a box that opens -->
+    <p id="recipe-count" class="muted"></p>
+    <div id="recipe-list"></div>
   </main>
+
+  <!-- The search (any page can use it), the words it understands, the
+       recipes, then this page's own script, which needs all three. -->
+  <script src="js/keyword-search.js"></script>
+  <script src="recipes/vocabulary.js"></script>
+  <script src="recipes/recipe-list.js"></script>
+  <script src="js/recipes.js"></script>
 
 </body>
 </html>

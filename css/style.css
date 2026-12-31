@@ -23,6 +23,7 @@
     12. Help pages
     13. Phones and narrow screens
     14. The chain net pattern page (crochet/lattice-pattern.html)
+    15. Keyword search boxes, and the Recipes page (recipes.html)
    ===================================================================== */
 
 
@@ -1741,4 +1742,170 @@ body.embedded .graph-wrap {
     padding: 0;
     margin-bottom: 16px;
   }
+}
+
+
+/* =====================================================================
+   15. Keyword search boxes, and the Recipes page (recipes.html)
+   ---------------------------------------------------------------------
+   A search box that suggests as you type is
+     <div class="suggest-box"><input id="..." type="search"></div>
+   js/keyword-search.js puts its list of suggestions right after the
+   input, as <ul class="suggestions">, and marks the row that Enter
+   would take with aria-selected="true".
+   ===================================================================== */
+.recipe-search label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+/* "position: relative" lets the list of suggestions sit just under the
+   input (the list's "position: absolute" is measured from this box). */
+.suggest-box {
+  position: relative;
+}
+
+.suggest-box input {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;    /* the width includes the padding and border */
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--corner-radius);
+}
+
+.suggest-box input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+/* The list floats over what is below, instead of pushing it down. */
+.suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;               /* in front of the page */
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;          /* a scroll bar when there are many */
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--corner-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.suggestions:empty {
+  display: none;             /* no rows: no box */
+}
+
+/* One suggestion: the name on the left, a gray note on the right. */
+.suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.suggestions li small {
+  color: var(--color-text-muted);
+}
+
+.suggestions li[aria-selected="true"],
+.suggestions li:hover {
+  background: var(--color-tag);
+}
+
+/* The chosen keywords: pills like the genre labels (section 4), each
+   with a × button. */
+.keyword-pills {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.keyword-pills li {
+  background: var(--color-tag);
+  color: var(--color-accent);
+  padding: 2px 6px 2px 12px;
+  border-radius: 999px;
+}
+
+.keyword-pills button {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+/* A row of browse buttons: the facet's name, then its values. The
+   buttons look like the genre buttons on Toys n' Sims (.filter-button). */
+.browse-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.browse-row > .muted {
+  min-width: 70px;
+  text-transform: capitalize;   /* "diet" shows as "Diet" */
+}
+
+/* A recipe: its name and small country/diet buttons in the title row,
+   which opens and closes the box. */
+.recipe summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.recipe-name {
+  font-family: var(--font-heading);
+  font-size: 1.2em;
+}
+
+.recipe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The small country/diet buttons: pills like the genre labels. */
+.tag-button {
+  font: inherit;
+  font-size: 0.8em;
+  background: var(--color-tag);
+  color: var(--color-accent);
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.tag-button:hover {
+  text-decoration: underline;
+}
+
+.recipe h3 {
+  margin: 16px 0 6px;
+}
+
+/* A line like "Sauce:" in an ingredient list: bold, no dot. */
+.ingredient-heading {
+  list-style: none;
+  font-weight: bold;
+  margin: 10px 0 2px -1.2em;   /* back to where the dots are */
 }
