@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Listening atlas</title>
+<meta name="claude:search" content="An interactive map of one listener's music. Artists sit near others they are really linked to, grouped in coloured islands, with artists not played yet drawn as open circles between them. Explore further out in any direction: keep or change culture, time, genre, instruments or type of endeavor, turn a temperature slider, open an artist to read the source of every link and tag, search by keyword (instrument, genre, country, language, decade) in English, Arabic, Persian or Hungarian, find a bridge between two musicians, or follow a genre, instrument or place as a vein. Look up a jazz standard to see every head written on its changes, who says so, and the two chord charts side by side. A music map, recommendation graph and artist network.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="atlas.css">
+</head><body>
+<header>
+<h1>Listening atlas</h1>
+<div class="combo"><input id="find" type="search" placeholder="Artist, song, oud, 1950s" aria-label="Find an artist or a song, or search by instrument, genre, place, language and time"></div>
+<select id="weight" aria-label="Whose clock to use"><option value="both">Time: both</option><option value="lastfm">Time: Last.fm</option><option value="youtube">Time: YouTube</option></select>
+<button id="showNew" aria-pressed="true">Not played yet</button>
+<button id="showSide" aria-pressed="true">Contributing</button>
+</header>
+<div id="map"><canvas id="c" role="img" aria-label="Map of artists. The search box and the panel reach everything on it by keyboard."></canvas>
+<ul id="key" aria-label="Key">
+<li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="currentColor"/></svg>yours, by time</li>
+<li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>not played yet</li>
+<li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2.4" fill="currentColor"/><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-dasharray="2.4 2"/></svg>no data</li>
+<li><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2.4" fill="currentColor"/><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor"/></svg>no connection</li>
+</ul>
+<div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="all">All</button></div>
+<div id="tip" hidden></div></div>
+<aside>
+<nav role="tablist" aria-label="Views">
+<button role="tab" id="tab-digs" data-tab="digs" aria-controls="panel">Digs</button><button role="tab" id="tab-recs" data-tab="recs" aria-controls="panel">Recs</button><button role="tab" id="tab-artist" data-tab="artist" aria-controls="panel">Artist</button><button role="tab" id="tab-tunes" data-tab="tunes" aria-controls="panel">Tunes</button><button role="tab" id="tab-bridge" data-tab="bridge" aria-controls="panel">Bridge</button><button role="tab" id="tab-veins" data-tab="veins" aria-controls="panel">Veins</button><button role="tab" id="tab-forgotten" data-tab="forgotten" aria-controls="panel">Forgotten</button><button role="tab" id="tab-how" data-tab="how" aria-controls="panel">How</button>
+</nav>
+<div id="panel" role="tabpanel" tabindex="-1"><p>Loading the map…</p></div>
+</aside>
+<span class="probe" hidden></span>
+<template id="how">
+<h2>How this works</h2>
+<p>Your music as a piece of the graph of all music, so that you can walk out from anything you love, in any direction, as far as you like, and see why you ended up there. MusicBrainz knows {allmusic} artists who are linked to someone. This map has {artists}: {heard} you have heard, {new} you haven’t, and {paged} teachers, parents and others who come up on the pages I read about them.</p>
+<p>Nothing is on the map without a reason. All {links} links carry at least one statement with its source ({statements} in all), and so does everything an artist stands for. Open an artist to read them.</p>
+
+<h3>Digs</h3>
+<p>{digs} cards. Most were looked up one at a time from what you asked for: old records in archives, sleeve credits, first recordings, interviews. {shellacs} of the recordings are shellacs on Gramofon Online that anybody can play. “Raised on your music” gathers what pages, MusicBrainz and Wikidata say about who learned from whom, who admired whom and who was influenced by whom. Nobody stands in Digs because of what other people listen to.</p>
+<p>A tune counts as somebody’s only when a page says who wrote it. The same title alone is not enough. YouTube and SoundCloud don’t open for me, so what plays there is going by its title.</p>
+
+<h3>Tunes</h3>
+<p>A head is a new melody on the chords of an older tune. {heads} of them are here, each with the tune it was written on and with whoever says so: Wikipedia’s list of contrafacts, the guitarist Gilles Rea’s table, Mark Watkins’s list of heads on “I Got Rhythm”, AllSolos, Wikidata, and two pages read by hand. Where these name different tunes, all of them are shown. You play {heads yours} of the heads, and {tunes yours} of the {tunes} tunes that can be looked up.</p>
+<p>What the chord charts say stands apart from that. {charts} charts from two open collections, Impro-Visor’s Imaginary Book and iReal Pro, were laid over each other half a bar at a time, each pair in the key where most of it agrees. A ii–V counts as its V, a tritone substitute as the chord it stands for, a diminished chord as the dominant it stands for. “The charts agree in 29 of 32 bars” is that count and nothing more: it doesn’t say who borrowed from whom. Tunes nobody ties together are listed as having the same changes from 85 in 100 on, or from 80 where at least three heads of one family come that close. Those numbers are my choice. Looking for contrafacts in such charts is an idea of <a href="https://arxiv.org/abs/2208.00792" target="_blank" rel="noopener">Bunks and Weyde 2022</a>, who count in another way. The twelve-bar blues is listed as a form, because it is nobody’s tune.</p>
+<p>A play of yours counts for a tune where MusicBrainz ties a recording by that artist to it, where the artist wrote it, or where a page with the record’s track list names its writer. For {by title} of the {players of tunes} pairs of artist and tune nobody says any of that. They go by the title, and only where nearly every recording MusicBrainz has under it, or nearly every one by jazz musicians, is of this one piece. I read them by eye and took out the songs that only share a name with a standard. The tune’s page marks what goes by the title. Time here is Last.fm and YouTube together.</p>
+
+<h3>What can lead from one artist to another</h3>
+<p>Six directions. In Recs, “What leads there” switches each of them on or off.</p>
+<ul class="links">
+<li><b>Played together</b><p class="why">on the same recording in MusicBrainz, or in the lineup you tagged in your files. Not when one had died before the other could play: then one wrote the music, or was sampled, and the link says so</p></li>
+<li><b>Family, teachers, influence</b><p class="why">or a band one of them was in: from MusicBrainz, Wikidata, or a page read for this map</p></li>
+<li><b>Same tunes, who wrote what</b><p class="why">whoever wrote, arranged or gave the words, and the people who play and sing it: from MusicBrainz, from a page, or from the song tables in the Persian and Arabic Wikipedia; two who recorded a title that few others did, when MusicBrainz knows it as one piece or the title is telling enough; or one who made an old record of a tune you play by the other. The reason says which</p></li>
+<li><b>What they share</b><p class="why">culture, time, genre, instruments, type of endeavor. More on that below</p></li>
+<li><b>Other people’s listening</b><p class="why">ListenBrainz: played in the same sittings by other people. One direction among the others, so that you aren’t cut off from what everybody else has found</p></li>
+<li><b>Your sittings</b><p class="why">you played them one after the other. It says something about you, not about them, so it counts least</p></li>
+</ul>
+<p>Two artists on the same compilation are linked on their pages too, but nothing in Recs follows that. Solid lines are music made together, dashed lines are the weaker kinds. Bridges use only the first three unless you allow more.</p>
+
+<h3>What artists share</h3>
+<ul class="links">
+<li><b>Culture</b><p class="why">the country they come from, by MusicBrainz, Wikidata, Wikipedia or a page, else the one they were born in, and the language they sing in. Where no source says, the country of their family or band, or of nearly everybody they play with, and their page says so</p></li>
+<li><b>Time</b><p class="why">the decades of their dated recordings. Where fewer than three are known, the years when they were 20 to 60</p></li>
+<li><b>Genre</b><p class="why">votes on MusicBrainz, Wikidata, the tags in your files, and Wikipedia in English, Arabic, Persian, Hungarian and Romanian. A lone vote counts for little when somebody wrote down something else</p></li>
+<li><b>Instruments</b><p class="why">credits on recordings and in your files, Wikidata, Wikipedia</p></li>
+<li><b>Type of endeavor</b><p class="why">how many play on their recordings and who sings: a singer with an orchestra, a trio, a big band, somebody alone. Also what they are said to do: conducting, writing for others, DJ mixes</p></li>
+</ul>
+<p>Only what an artist mostly stands for leads anywhere, at most a few things of each kind. The rest is on their page after “also”. All of MusicBrainz was read for this: it gives a country for {known p} artists, a time for {known d}, a genre for {known g} and an instrument for {known i}.</p>
+<p>In Recs you can keep any of the five the same, ask for another one, or head for one country, time, genre, instrument or type of endeavor. What you want changed doesn’t lead there either. Somebody too little is known about to tell is left out, and Recs says how many those are.</p>
+
+<h3>Searching by keyword</h3>
+<p>The search box and the one in Veins take instruments, genres, countries, languages, times and types of endeavor, several at once: “Arabic, عود, 1950” leaves whoever has all three. The words come from Wikidata and MusicBrainz, in English, Arabic, Persian, Hungarian, Romanian, French, Turkish, Hebrew, Spanish, Italian and German. Short forms like “sax” and words for a whole region like خليجي were written by hand, and so were a few that ask for two things at once: “prímás” is the violin and a gypsy band. “1950” means the fifties. “1957” does too for artists, and that one year for songs.</p>
+<p>A kind of something counts for it: a tenor saxophone is a saxophone. Something related does not: a lute is not an oud, a ney is not a flute. Databases mix some of them up, because two instruments share a word or a translation: the tabla of Cairo and the tabla of Delhi, the tar that is a lute and the tar that is a drum. Where that was put right, the artist’s page says so and why. Only the walk in Recs still goes from an instrument to its relatives, a little.</p>
+<p>“Yours” and “Not played yet” are the artists who have every word. “also” marks what they stand for less than for something else, such as the oud of a singer, and those come last. “With a fellow player” are those who play some of the instruments and have recorded with somebody on each of the others. “Songs” go by their own year and players in your files, or by an instrument in their title. The other words go by the artist.</p>
+
+<h3>Who is on the map, and who isn’t</h3>
+<p>Everybody you play is. Of those you haven’t played there is only room for {new}: the closest ones, shared out over the neighbourhoods of your music by the hours you spend in each; the closest to Csócsi, Dalida, Bennie Green and محمد عبد الوهاب; those who share a rare tune or a rare instrument with somebody of yours; those the same people listen to; those who differ from an artist of yours in one thing; some doors into genres you hardly play; whoever a page read for this map ties to somebody of yours (where only the English Wikipedia says so: to two of yours, or to one you have given five hours, two if they taught, backed or shared a band with each other); and whoever has at least five of your players on their own records. Each artist’s page says which it was.</p>
+<p>The other {beyond} who are tied to somebody you play are not drawn, but the search box finds them too. It says who of yours ties them to you, with the source, and why they have no place here.</p>
+<p>Names can be typed in Latin, Arabic or Persian letters. An artist’s page says where the spelling in Arabic script is from: Wikidata, MusicBrainz, a video you watched, or another page. Where nobody has written one down, the box goes by how the name sounds, and says so.</p>
+
+<h3>Where “Hear it” goes</h3>
+<p>To the record itself where somebody has written down its address in MusicBrainz, else to one track of it, the most played one that ListenBrainz’s open lookup finds, else to the artist’s own page on YouTube, Bandcamp, SoundCloud, the Internet Archive, Spotify, Deezer, Apple Music or Tidal, as MusicBrainz or Wikidata gives it, else to another piece of theirs, named on the button. Such a piece comes from MusicBrainz or from ListenBrainz’s open lookup, which goes by artist and title together, and for {byhand} artists from a search by hand, with a note on their page on how I know it is them. Only where none of these is known it is a search on YouTube, and the button says so: a name can bring up somebody else who has it. For a tune it is a recording by its writer, else by somebody you play, else the most played one. {dealt} artists can come up in Recs. Whoever has neither a record nor an address stays on the map but doesn’t come up. Players known only from one old record or one page are in Digs instead, the ones without a record of their own stay on the page of the artist they play with, if you already have that one, and whoever only made soundtracks is left out. Where one musician has several names, only one of them comes up.</p>
+<p>A suggestion starts with a record of the artist’s own. Where there are several, these things count: artists you play are on it, it has an address, it is an album and no compilation, and many people play it.</p>
+<p>How many people play an artist or a record is counted on ListenBrainz, between 24 and 26 December 2026.</p>
+
+<h3>No data is not no connection</h3>
+<p><b>No data</b> (dashed ring): {nodata} artists of yours could not be found. They are in neither MusicBrainz nor Wikidata and on no page read so far, or several artists share the name. Each page says which. <b>No connection</b> (closed ring): {noconnection} are written down, but nothing written leads to anyone else here. Both groups stand next to what you played them with, or in their own sea when even that is missing.</p>
+<p>{ours} more have no entry anywhere and are here on our own record: your file tags, plus {facts} facts from {pages} web pages, each with its address.</p>
+
+<h3>Time, not scrobbles</h3>
+<p>Dots are sized by hours: {hoursLastfm} h on Last.fm, {hoursYouTube} h of music on YouTube. A track’s length comes from your Mp3tag export first, then from the usual gap to your next scrobble, then from MusicBrainz. YouTube time stops when your next video or scrobble starts, and watches that Last.fm also caught count once.</p>
+
+<h3>The maths</h3>
+<p>Recs start from Lendvai Csócsi József, Dalida and Bennie Green, unless you pick somebody else, a vein, or everything you play in proportion to your time. A walker sets out from there. At every step it jumps back to the start with chance 0.3, and otherwise moves on. How often it stands on an artist is how close that artist is: a random walk with restart (<a href="https://ieeexplore.ieee.org/document/4053087" target="_blank" rel="noopener">Tong, Faloutsos and Pan 2006</a>).</p>
+<p>When it moves on, it goes half the time to somebody tied to the artist it stands on (played together, family, same tunes), three times in ten by way of something they share, three times in twenty to somebody the same people listen to, and once in twenty along one of your sittings. Whatever an artist has nothing of leaves its part to the rest. Giving every kind of link a fixed part is the idea of ObjectRank (<a href="https://mail.vldb.org/archives/website/2004/protected/eProceedings/contents/pdf/RS15P2.PDF" target="_blank" rel="noopener">Balmin, Hristidis and Papakonstantinou 2004</a>).</p>
+<p>Somebody everybody plays turns up next to everybody. So the sittings two artists share are divided by √(n + 1000), where n is how many people on ListenBrainz play the other one. That is the cosine between two artists seen as rows of listeners (<a href="https://archives.iw3c2.org/www10/cdrom/papers/519/node12.html" target="_blank" rel="noopener">Sarwar, Karypis, Konstan and Riedl 2001</a>), with 1,000 added so that somebody hardly anyone plays doesn’t come first by chance. A dozen shared sittings prove little, so n of them count n/(n + 100) (the correction for small numbers in <a href="https://datajobs.com/data-science-repo/Collaborative-Filtering-%5BKoren-and-Bell%5D.pdf" target="_blank" rel="noopener">Koren and Bell 2011</a>), or n/(n + 20) where country, language and genres also say that the two belong together.</p>
+<p>Along links of weight w, d in all, a step from i to j has chance w<sub>ij</sub>/(d<sub>i</sub>+6). The 6 is a brake: a link that is an artist’s only evidence is not followed as if it were certain. By way of something shared, the walker first picks a thing the artist stands for and then somebody else who stands for it, as on a hypergraph (<a href="https://proceedings.neurips.cc/paper/2006/hash/dff8e9c2ac33381546d96deea9922999-Abstract.html" target="_blank" rel="noopener">Zhou, Huang and Schölkopf 2006</a>). Rare things are picked more often: something that n of N artists stand for weighs ln(N/n) (<a href="https://doi.org/10.1108/eb026526" target="_blank" rel="noopener">Spärck Jones 1972</a>), so a qanun ties two artists more than a guitar does.</p>
+<p>Closeness is v/b<sup>0.35</sup>, where v is how often this walker comes past and b how often one does that starts everywhere at once. That takes some weight off people everybody comes past. The parts, the 6, the 20 and 100, the 1,000, the 0.35 and how much each kind of link counts are my choices, not findings.</p>
+<p>Each of the three gets a walker of their own and an equal share of the cards, so the best documented one can’t drown the others. Composers whose records are mostly film scores only come in when they stand right next to somebody you play: an orchestra on a soundtrack leads anywhere.</p>
+<p><b>Temp</b> turns closeness s into chances, p ∝ s<sup>1/T</sup>. The slider says how many artists should be in play, and T is worked out to match, the way t-SNE sets its perplexity (<a href="https://www.jmlr.org/papers/v9/vandermaaten08a.html" target="_blank" rel="noopener">van der Maaten and Hinton 2008</a>). So the same position is equally daring wherever you start. “In play” is the effective number exp(−Σ p ln p) (<a href="https://pdodds.w3.uvm.edu/research/papers/others/2006/jost2006a.pdf" target="_blank" rel="noopener">Jost 2006</a>); the number of islands a vein runs through is the same formula over hours. Eight different artists are then drawn at once with the Gumbel top-k trick (<a href="https://arxiv.org/abs/1903.06059" target="_blank" rel="noopener">Kool, van Hoof and Welling 2019</a>).</p>
+<p><b>Most alike</b>, on an artist’s page, leaves links aside and compares only what two artists stand for: the cosine between them for each of the five kinds, rare things weighing more (<a href="https://doi.org/10.1145/361219.361220" target="_blank" rel="noopener">Salton, Wong and Yang 1975</a>), then the average, in which genre and instruments count a little more than time and endeavor.</p>
+<p>Two artists with the same title may be playing two different tunes. MusicBrainz can check {tunesChecked} such pairs of yours, and {tunesOne} of them are one piece. From those I learned how far a title can be trusted: a logistic regression (<a href="https://doi.org/10.1111/j.2517-6161.1958.tb00292.x" target="_blank" rel="noopener">Cox 1958</a>) on its length, on how rare its words are, on how many titles the two share and on how near they are in style. Where MusicBrainz can’t tell, a link stays only if the chance is at least 90 in 100, or 95 when it hangs on a single title. Tried on pairs it had not learned from, {tunesRight} in 100 of those were right. The pairs MusicBrainz can’t check may be a little worse.</p>
+<p>A record shared by n artists adds 1/√(n−1) to their link, a gentler version of the 1/(n−1) used for scientists sharing a paper (<a href="https://arxiv.org/abs/cond-mat/0011144" target="_blank" rel="noopener">Newman 2001</a>). Bridges are cheapest paths (<a href="https://doi.org/10.1007/BF01386390" target="_blank" rel="noopener">Dijkstra 1959</a>); a step by way of something shared costs more the more artists stand for it. Islands are Leiden communities (<a href="https://arxiv.org/abs/1810.08473" target="_blank" rel="noopener">Traag, Waltman and van Eck 2019</a>), named after the tag that marks each one off best. Positions come from UMAP (<a href="https://arxiv.org/abs/1802.03426" target="_blank" rel="noopener">McInnes, Healy and Melville 2018</a>): being close means something, the distance between far islands doesn’t. Artists added later stand beside the ones they have most to do with.</p>
+
+<h3>What I am not sure of</h3>
+<ul class="links">
+<li>{nameonly} artists were matched by name, with no shared title to prove it. I read 971 of these by eye and took 18 wrong ones off, so a few may still be wrong. Their page says so.</li>
+<li>Databases mix people up, so a country, a decade or a genre can be somebody else’s. Where you see one that can’t be right, tell me.</li>
+<li>Some Arabic and Persian spellings are mine, with no source. Those artists say so too.</li>
+<li>Videos whose title is gone from YouTube are missing, and so is music the sorter took for something else.</li>
+<li>Hungarian and Arabic musicians are thinly written down everywhere, so their islands look emptier than they are.</li>
+</ul>
+
+<h3>Sources</h3>
+<p class="small">MusicBrainz (data CC0, tags CC BY-NC-SA 3.0), Wikidata (CC0), Wikipedia (CC BY-SA 4.0), ListenBrainz, your Last.fm export, your Mp3tag export, and the music in your YouTube zip. Chord charts from Impro-Visor’s Imaginary Book and iReal Pro’s jazz standards. Messages, comments and searches in that zip were never opened. Only videos matched to an artist are shown.</p>
+</template>
+<script type="module" src="js/app.js"></script>
+</body></html>
