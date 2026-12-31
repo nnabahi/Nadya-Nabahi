@@ -54,6 +54,8 @@ const SITE_LINKS = [
   ["index.html", "Home", "Accueil"],
   ["resume-and-publications.html", "Resume &amp; Publications", "CV &amp; publications"],
   ["toysnsims.html", "Toys n' Sims", "Jouets &amp; simulations"],
+  ["music.html", "Music", "Musique"],
+  ["recipes.html", "Recipes", "Recettes"],
 ];
 
 // The languages in the menu, in menu order: the code that lang="..."
@@ -157,7 +159,7 @@ function setUpLanguageMenu() {
 
 
 /* ---------------------------------------------------------------------
-   The top bar: the five links, then the language menu.
+   The top bar: the links above, then the language menu.
    --------------------------------------------------------------------- */
 fillBlocks("header.topbar", function (settings) {
   const links = SITE_LINKS.map(function ([file, english, french]) {
