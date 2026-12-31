@@ -1649,7 +1649,10 @@ body.embedded .graph-wrap {
    when the window is 760px wide or less. It comes last in the file so
    that it overrides the rules above.
    ===================================================================== */
-@media (max-width: 760px) {
+/* The top bar switches earlier, at 1080px or less, since its seven
+   links (in French, the longest labels) need about that much room
+   before they run into the language menu. */
+@media (max-width: 1080px) {
 
   /* Let the top bar links scroll sideways instead of squashing, with
      the language menu after them in the same row (instead of pinned
@@ -1673,6 +1676,9 @@ body.embedded .graph-wrap {
     transform: none;
     margin-right: 8px;
   }
+}
+
+@media (max-width: 760px) {
 
   /* Stack the five boxes in one column, in this order. */
   .sim-layout {

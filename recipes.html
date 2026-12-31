@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Makes the page fit phone screens instead of showing a zoomed-out desktop view. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-fr="Recettes — Nadya Nabahi">Recipes — Nadya Nabahi</title>
+  <!-- All the styling lives in this one file. -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- TOP BAR: the same on every page, so its links are written once,
+       in js/site.js (add or rename a page there). data-active is the
+       page you're on, whose link stands out. -->
+  <header class="topbar" data-active="recipes.html"></header>
+  <script src="js/site.js"></script>
+
+  <main class="page">
+    <!-- Every piece of text comes twice, lang="en" and lang="fr"; the
+         page shows the one picked in the language menu (js/site.js). -->
+    <h1 lang="en">Recipes</h1>
+    <h1 lang="fr">Recettes</h1>
+
+    <!-- A blank page for now: the recipes go here. -->
+  </main>
+
+</body>
+</html>
